@@ -12,6 +12,8 @@ authors:
     given-names: David G.
     affiliation: New York University
     orcid: 'https://orcid.org/0000-0002-4382-5139'
+  - family-names: Odeh
+    given-names: Sarah
 license: GPL-3.0-or-later
 repository-code: 'https://github.com/davidgrier/QHOT'
 url: 'https://qhot.readthedocs.io'

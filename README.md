@@ -145,6 +145,11 @@ QHOT/
 - D. G. Grier, "A revolution in optical manipulation," *Nature* **424**,
   810 (2003). https://doi.org/10.1038/nature01935
 
+## Authors
+
+David G. Grier ([@davidgrier](https://github.com/davidgrier)) and
+Sarah Odeh ([@odesmodes](https://github.com/odesmodes)).
+
 ## Acknowledgments
 This project is maintained with support from the National Science Foundation of the United States under Award Number DMR-2428983.
 

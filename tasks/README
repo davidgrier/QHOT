@@ -1,39 +1,35 @@
-Automation scripts
-==================
+The tasks: one module for each kind of task
+===========================================
 
-This directory is for scripts that automate sequences of trap
-interactions — moving traps along paths, running protocols, or
-coordinating trap arrays over time.
+This package is a family of implementations, as ``filters/`` is in QVideo.
+The framework is in ``lib/tasks/``: ``QTask``, the manager that runs a
+queue frame by frame, and the widgets that show it.  A task is a ``QTask``,
+and its class name is the task type that people write in a queue file
+(see ``docs/queues.rst``), so the tasks are the one family without a
+leading ``Q``; a module is named for its class in lowercase.
 
-Hooks for automation
---------------------
+Built-in tasks
+--------------
 
-The trap infrastructure exposes several signals suitable for driving
-automation:
+``AddTweezer``, ``BeginRepeat``, ``ClearTraps``, ``Delay``, ``LoadTraps``,
+``Move``, ``MoveTraps``, ``Record``, ``Repeat``, ``SaveTraps``,
+``Snapshot``, ``StartRecording`` and ``StopRecording``.
 
-- ``QTrap.changed`` — emitted whenever a trap's position or properties
-  change; connect to update downstream state.
-- ``QTrapArray.reshaping`` / ``QTrapArray.reshaped`` — bracket a
-  repopulation event; useful for pausing computations while the array
-  is being rebuilt.
-- ``QTrapOverlay.trapAdded`` / ``QTrapOverlay.trapRemoved`` — fired
-  when traps enter or leave the overlay; useful for bookkeeping.
+Writing a task
+--------------
 
-Walking traps
--------------
+1. Subclass ``QHOT.lib.tasks.qtask.QTask`` in a module named for the class.
+   The class registers itself under its name when the module is imported.
+2. List the arguments that a queue file may give in ``parameters``, a tuple
+   of ``dict(name=..., type=..., value=..., default=...)``, and take them
+   in ``__init__``.  Their names are data in files, so choose them with
+   care.
+3. Override ``initialize()``, ``process(frame)`` and ``complete()``.  A task
+   fails the queue by raising when it cannot do what it was asked: an
+   unattended run must not go on with the wrong traps.
+4. Import it in ``__init__.py`` and add it to ``__all__``.
+5. ``tests/test_task_contract.py`` takes every registered task through the
+   menu, the manager, the parameter tree and a queue file: a new task that
+   does not fit fails there.
 
-``QTrapGroup.leaves()`` returns an iterator over every individual
-``QTweezer`` (or other leaf trap) in a group, regardless of nesting
-depth. Use this to apply a position update uniformly across a
-structured trap such as a ``QTextArray``.
-
-Example skeleton
-----------------
-
-.. code-block:: python
-
-    from QFab.lib.traps.QTrapOverlay import QTrapOverlay
-
-    def move_all_to(overlay: QTrapOverlay, x: float, y: float) -> None:
-        for trap in list(overlay.leaves()):
-            trap.r = (x, y, trap.r[2])
+See ``delay.py`` for the simplest task.

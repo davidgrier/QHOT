@@ -13,6 +13,13 @@
   `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when
   they are asked for; the imports of the classes are unchanged.
 
+- **The layout is written down, and the READMEs are true.**  `lib/` is the
+  framework and `traps/` and `tasks/` are families of implementations, as
+  `cameras/` and `filters/` are in QVideo (`CLAUDE.md`); `traps/README` and
+  `tasks/README` said `QFab` and named methods that no longer exist, and now
+  say how to write a trap and a task.  Tests run on the `offscreen` platform
+  unless `QT_QPA_PLATFORM` says otherwise.
+
 - **Modules are named for their class, in lowercase.**  `QHOT.lib.traps.QTrap`
   is `QHOT.lib.traps.qtrap`, `QHOT.traps.QTweezer` is `QHOT.traps.qtweezer`,
   `QHOT.tasks.AddTweezer` is `QHOT.tasks.addtweezer`, and so on for the 42

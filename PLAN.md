@@ -7,6 +7,17 @@ source; pyfab was not run.  Items marked "unverified" need confirmation.
 Status updated 2026-11-14: Phase 0 is done (see section 4), and sections 2
 and 3 say where it changed what they describe.
 
+Status of 2026-12-20: nothing of Phase 1 to 3 is built in this repository
+(items 4 to 14 are open; the Hardware tab of items 8 to 11 is not here).
+Since 2026-11-14 QHOT has the Uniformity tab (QVideo's
+`QUniformityWidget`, which is not the histogram of item 7), a file beside
+each video (`lib/qsidecar.py`), a hologram engine that needs no Qt (a script
+or a notebook computes a hologram without a `QApplication`), the naming and
+layout rules of QVideo (`CLAUDE.md`, "Naming conventions"), and a CI of four
+test legs a push.  Items 4 and 5 are the next ones that the code is ready
+for: a new kind of trap is a `QTrap` subclass in `traps/` and a function in
+`lib/traps/structure.py` (`traps/README`).
+
 ## 1. What pyfab does
 
 | Capability | pyfab implementation |

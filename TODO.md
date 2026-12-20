@@ -218,6 +218,9 @@ Structural improvements to the codebase.
 
 - Plugin system for custom trap types so users can add new traps without modifying core code
 - ~~Decouple CGH computation rate from display frame rate — separate the two update loops~~  **Done** (`CGH.follow` and its timer, `CGH.INTERVAL`; the worker computes from immutable snapshots)
+- ~~A hologram engine that needs no Qt, for scripts and notebooks~~  **Done** (2026-12-20: `lib/traps/structure.py`, lazy packages, `tests/test_engine.py`)
+- ~~Name modules for their class, in lowercase, and the layout of QVideo~~  **Done** (2026-12-20)
+- Share small helpers with QVideo when it makes them public: `say()` of the splash screen and the logging setup of `configure_logging()` are about 15 lines each and are copies in `lib/splash.py` and `lib/chooser.py`; QVideo's are private (`lib/_splash.py`, `lib/_launch.py`).  `launch()` does not fit: `main()` starts the SLM and the engine while the camera opens.  Reviewed 2026-12-20; nothing to do until they are public.
 - Event bus or signal log for debugging signal/slot chains
 
 ---
@@ -247,7 +250,7 @@ Strengthen the test suite and catch regressions early.
 - ~~Check appropriateness of current license for a public release~~  **Done** (GPLv3)
 - ~~Create a PyPI package and publish to the Python Package Index~~  **Done** (v1.0.0)
 - ~~Create a ReadTheDocs project and publish the Sphinx docs~~  **Done**
-- Add references to relevant literature (holographic optical trapping, SLM CGH algorithms)
+- ~~Add references to relevant literature (holographic optical trapping, SLM CGH algorithms)~~  **Done** (`docs/references.bib`, cited from the docstrings)
 
 ---
 

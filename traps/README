@@ -1,34 +1,43 @@
-Custom trap classes
-===================
+The traps: one module for each kind of trap
+===========================================
 
-This directory contains concrete implementations of optical trap types,
-each subclassing ``QFab.lib.traps.QTrap``.
+This package is a family of implementations, as ``cameras/`` is in QVideo.
+The framework that they share is in ``lib/traps/``: ``QTrap`` and
+``QTrapGroup``, the overlay that shows them, the Traps tab and the
+structuring fields (``structure.py``).  A trap here is a Qt object, so it
+has a leading ``Q``, and a module is named for its class in lowercase.
 
 Built-in trap types
 -------------------
 
-| Class         | Description                                              |
-|---------------|----------------------------------------------------------|
-| QTweezer      | Single Gaussian focus                                    |
-| QVortex       | Laguerre-Gaussian vortex beam with topological charge    |
-| QRingTrap     | Annular optical trap                                     |
-| QTrapArray    | Rectangular grid with optional mask and position jitter  |
-| QLetterArray  | Single dot-matrix character (A-Z, a-z, 0-9) as tweezers |
-| QTextArray    | String of QLetterArray characters                        |
+| Class         | Module          | Description                          |
+|---------------|-----------------|--------------------------------------|
+| QTweezer      | qtweezer.py     | Single Gaussian focus                |
+| QVortex       | qvortex.py      | Helical phase with charge ``ell``    |
+| QRingTrap     | qringtrap.py    | Bessel profile and helical phase     |
+| QTrapArray    | qtraparray.py   | Rectangular grid, mask and jitter    |
+| QLetterArray  | qletterarray.py | One dot-matrix character as tweezers |
+| QTextArray    | qtextarray.py   | A string of letters                  |
 
-Writing a custom trap
----------------------
+Writing a trap
+--------------
 
-1. Subclass ``QFab.lib.traps.QTrap`` (for a single trap) or
-   ``QFab.lib.traps.QTrapGroup`` (for a composite).
-2. Implement ``__init__``, calling ``super().__init__(*args, **kwargs)``.
-3. Override ``_draw(self, field)`` to add your contribution to the
-   complex field array.
-4. Call ``self.registerProperty(name, ...)`` for each user-adjustable
-   parameter you want exposed in the Traps tab.
-5. Add your class to ``__init__.py`` and ``__all__`` so it appears in
-   the Add Trap menu.
+1. Subclass ``QHOT.lib.traps.qtrap.QTrap`` (a single trap) or
+   ``QTrapGroup`` (a group of traps) in a module named for the class.
+2. If the trap shapes its focus, list the names of the attributes that the
+   shape depends on in ``structureParams``, and emit ``structureChanged``
+   when one of them changes (see ``QVortex``).
+3. Write the structuring field as a function of the geometry and those
+   parameters in ``lib/traps/structure.py``, registered with
+   ``@structure('QMyTrap')``.  It is there, and not in the class, because
+   a hologram needs no Qt.  A trap without a structure is a ``QTweezer``.
+4. Call ``self.registerProperty(name, ...)`` for each attribute that the
+   Traps tab should edit.
+5. Export the class from ``__init__.py`` and ``__all__`` here, which puts it
+   in the Add Trap menu.
+6. Test it: ``tests/test_engine.py`` checks that every trap that is not a
+   group has a structuring field registered, and a backend is tested
+   against ``reference.py``.
 
-See ``QTweezer.py`` for the simplest possible example, and
-``QTrapArray.py`` for an example with registered properties and
-child-management signals (``reshaping`` / ``reshaped``).
+See ``qtweezer.py`` for the simplest example and ``qtraparray.py`` for one
+with registered properties and the signals ``reshaping`` and ``reshaped``.

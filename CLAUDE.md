@@ -62,6 +62,8 @@ that release of QVideo is on PyPI.
 
 ## Architecture
 
+**Layout, as in QVideo:** `lib/` is the framework (the pipeline, the document and file classes, the base classes `QTrap` and `QTask`, the overlay, the managers and widgets), and the top-level packages that are families of implementations stand beside it: `traps/` (one module for each kind of trap) and `tasks/` (one for each kind of task), as `cameras/` and `filters/` do in QVideo. `lib/traps` and `lib/tasks` hold what a family shares; `QHOT.traps` and `QHOT.tasks` hold the members, and importing them registers the members. `traps/README` and `tasks/README` say how to write a member.
+
 QHOT is a holographic optical trapping system. It uses a spatial light modulator (SLM) to display computer-generated holograms (CGH) that focus laser light into configurable optical traps. The main window (`qhot.py`) orchestrates several subsystems connected via Qt signals:
 
 ```
@@ -84,9 +86,9 @@ qhot.py (QHOTWindow)
 **The algorithm** is stated in `lib/holograms/reference.py` (slow, literal, float64). Backends are tested against it, so change the reference and its tests first, then make a backend agree. A trap's field is `amplitude * exp(i phase) * D(r) * S`, where `D` is the displacement and `S` the structuring field (`structuring_field(kind, geometry, **params)` in `lib/traps/structure.py`, a function of values, given only a `Geometry`; `QTrap.structuringField` calls it, and a new kind of trap with a structure adds its function there). A group's structure is the superposition of its members', recursively. A plain group has no amplitude of its own; a composite (`QTrapGroup.composite = True`) does.
 
 **Trap hierarchy:**
-- `lib/traps/QTrap.py` — base class; all traps have a 3D position and phase profile
-- `lib/traps/QTrapGroup.py` — recursive grouping of traps
-- `lib/traps/QTrapOverlay.py` — a `pyqtgraph.ScatterPlotItem` that keeps the traps, their spots and brushes, the marks and the undo stack
+- `lib/traps/qtrap.py` — base class; all traps have a 3D position and phase profile
+- `lib/traps/qtrapgroup.py` — recursive grouping of traps
+- `lib/traps/qtrapoverlay.py` — a `pyqtgraph.ScatterPlotItem` that keeps the traps, their spots and brushes, the marks and the undo stack
 - `lib/traps/gestures.py` — what the mouse does (`Gestures`, owned by the overlay as `overlay.gestures`: the state of a drag, a rotation and a rubber band) and `lib/traps/grouping.py` — grouping and breaking (`group_within`, `break_group`)
 - **The Qt hierarchy is the truth; the spots follow from it.**  Traps and groups are Qt children of the overlay and of one another.  The overlay keeps no list of its own: `overlay.refresh()` makes the spots, and the connections that keep them where the traps are, from the hierarchy, and anything that changes which traps are there or how they are grouped calls it (adding, removing, clearing, reshaping an array, `group_within`, `break_group`).  A spot holds its trap (`spot.data()`), and `overlay.leaves()` and `overlay.spotOf(trap)` are how to ask.
 - **A trap is a top-level item or a member of a group, and a group holds two traps or more.**  A group left with one dissolves, and its trap takes its place (at the top level or in the group above); a group with none goes.  Observers of the overlay (the Traps tab) know the top-level items: a change of structure emits `trapRemoved` for the top-level item that changes and `trapAdded` for what is at the top level afterwards.  Arrays and a file may hold a group of one; breaking its trap dissolves it.
@@ -95,7 +97,7 @@ qhot.py (QHOTWindow)
 
 **The window's size is Qt's and QVideo's.**  `QVideoScreen` fits the window to the video (when it first has a shape, when it is first shown, and 300 ms after the shape stops changing) from the `sizeHint()` of the window, which is Qt's own: do not override it, and do not measure the height of the menu bar and the status bar from live geometry, which is wrong until the layout has run (it made the window a fraction of the video on a laptop display).  A resize by the user is left alone, as in QCamcorder, and the video is shown whole with bars; `tests/test_qhot.py::TestTheWindowSize` checks both.
 
-**A video has a file beside it** (`lib/QSidecar.py`): `video_<time>.toml`, written when a recording starts and again when it ends, with the camera settings (what the tree shows, after `flush()`: the camera cannot change while the recorder records), the calibration, the traps at the start and the times and frame count.  It is TOML, as the queue is.  It is not the place for per-frame data (the times of the frames, the positions of the traps as they move): those are separate files, not written yet.  A new key goes in with the `FORMAT` of the layout in mind, and a file that cannot be written is reported, and does not stop the recording.
+**A video has a file beside it** (`lib/qsidecar.py`): `video_<time>.toml`, written when a recording starts and again when it ends, with the camera settings (what the tree shows, after `flush()`: the camera cannot change while the recorder records), the calibration, the traps at the start and the times and frame count.  It is TOML, as the queue is.  It is not the place for per-frame data (the times of the frames, the positions of the traps as they move): those are separate files, not written yet.  A new key goes in with the `FORMAT` of the layout in mind, and a file that cannot be written is reported, and does not stop the recording.
 
 **A lock is a guard for the mouse.**  A locked trap or group is not dragged, scrolled or rotated by the mouse (`Gestures`), and nothing else: the Traps tab, the tasks and code still move it, and the lock of a group is not a lock of its members.  That is how it is meant (decided 2026-11-14); do not extend it without asking.
 
@@ -104,7 +106,7 @@ qhot.py (QHOTWindow)
 **The engine needs no Qt.**  `Optics`, `Geometry`, the backends, `reference`, `TrapSpec`, `structure` and `hottypes` import without any Qt binding or pyqtgraph, so a script or a notebook computes a hologram with no `QApplication`; `tests/test_engine.py` checks it in an interpreter that cannot import Qt. Keep it so: nothing of the engine imports `qtpy`, a trap class, or a package `__init__` that does. For that, `QHOT.lib`, `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when they are asked for (`lib/lazy.py`): `from QHOT.lib.traps import QTrap` works as before, and a new class goes into the `names` of the package's `lazy(...)` call and its `TYPE_CHECKING` block.
 
 **Hologram computation** (`lib/holograms/`):
-- `QCGH.py` — calibration parameters (pixel pitch, wavelength, focal length, etc.) and the pipeline: `compute(pattern)`, `hologramReady`, `computeFailed`
+- `qcgh.py` — calibration parameters (pixel pitch, wavelength, focal length, etc.) and the pipeline: `compute(pattern)`, `hologramReady`, `computeFailed`
 - `optics.py` — the calibration as an immutable value (`Optics`); `Geometry` is all a trap is given
 - `reference.py` — the algorithm stated plainly; the standard for the backends
 - `backends/` — compute holograms from a pattern. `_base.py` is the shared algorithm (`Backend`); `_numpy.py` (CPU, always available), `_numba.py` (CPU, compiled kernels in parallel), `_torch.py` (Apple GPU, CUDA or CPU) and `_cupy.py` (NVIDIA GPU; tested only with a NumPy stand-in until tried on CUDA) each supply a few array operations and are tested against `reference.py`. numba, torch and cupy are optional: `backends/__init__.py` imports them only when a name is asked for, and their tests skip when the library is absent. Import the classes from the package (`from QHOT.lib.holograms.backends import NumbaBackend`), not from the private modules. Choose with `-t`, `-j`, `-n`, `-u`; the automatic choice is torch, then numba, then NumPy, and never cupy.

@@ -12,13 +12,13 @@ import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
 from pyqtgraph import ImageItem
 
-from QHOT.lib.QSaveFile import QSaveFile
+from QHOT.lib.qsavefile import QSaveFile
 
 try:
     from taskmanagers import Screen, manager_for
 except ImportError:  # run from the root of the repository
     from tests.taskmanagers import Screen, manager_for
-_qsavefile_mod = _importlib.import_module('QHOT.lib.QSaveFile')
+_qsavefile_mod = _importlib.import_module('QHOT.lib.qsavefile')
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -374,7 +374,7 @@ class TestFromToml(_Base):
         qobj = _FakeQObj()
         qobj._settings = {'original': True}
         Path(self.save.configname(qobj)).write_text('this is [ not toml')
-        with self.assertLogs('QHOT.lib.QSaveFile', 'WARNING'):
+        with self.assertLogs('QHOT.lib.qsavefile', 'WARNING'):
             self.assertEqual(self.save.fromToml(qobj), '')
         self.assertIn('original', qobj.settings)
 
@@ -382,7 +382,7 @@ class TestFromToml(_Base):
         qobj = _FakeQObj()
         qobj._settings = {'original': True}
         Path(self.save.configname(qobj)).write_text('x = 1\n')
-        with self.assertLogs('QHOT.lib.QSaveFile', 'WARNING'):
+        with self.assertLogs('QHOT.lib.qsavefile', 'WARNING'):
             self.assertEqual(self.save.fromToml(qobj), '')
         self.assertIn('original', qobj.settings)
 
@@ -393,7 +393,7 @@ class TestFromToml(_Base):
             refusing = property(fset=MagicMock(side_effect=error))
             with self.subTest(error=error.__name__), \
                     patch.object(_FakeQObj, 'settings', refusing):
-                with self.assertLogs('QHOT.lib.QSaveFile', 'WARNING'):
+                with self.assertLogs('QHOT.lib.qsavefile', 'WARNING'):
                     self.assertEqual(self.save.fromToml(qobj), '')
 
 

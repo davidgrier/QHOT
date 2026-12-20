@@ -6,31 +6,15 @@ that imports all of its classes in ``__init__`` makes the engine pay for the
 widgets that it never uses.  :func:`lazy` makes the package import a class
 the first time that it is asked for, so ``from QHOT.lib import QSLM`` works
 as it did, and ``import QHOT.lib.holograms.reference`` imports no Qt.
-
-A module ``QFoo.py`` holds ``class QFoo``, so importing the module would
-bind the module to the name ``QFoo`` in its package, in place of the class.
-The package that :func:`lazy` makes refuses that.
 '''
 from __future__ import annotations
 
 import importlib
 import sys
-import types
 from collections.abc import Callable
 
 
 __all__ = ['lazy']
-
-
-class _Package(types.ModuleType):
-
-    '''A package that keeps the class, and not the module, under a name.'''
-
-    def __setattr__(self, name: str, value: object) -> None:
-        lazy_names = self.__dict__.get('_lazy', {})
-        if name in lazy_names and isinstance(value, types.ModuleType):
-            return
-        super().__setattr__(name, value)
 
 
 def lazy(package: str,
@@ -46,7 +30,7 @@ def lazy(package: str,
         Name of the package, ``__name__``.
     names : dict
         The module that holds each name, relative to the package:
-        ``{'QSLM': 'QSLM', 'build_parser': 'chooser'}``.
+        ``{'QSLM': 'qslm', 'build_parser': 'chooser'}``.
 
     Returns
     -------
@@ -54,8 +38,6 @@ def lazy(package: str,
         The ``__getattr__`` and ``__dir__`` of the package.
     '''
     module = sys.modules[package]
-    module.__dict__['_lazy'] = names
-    module.__class__ = _Package
 
     def __getattr__(name: str):
         if name not in names:

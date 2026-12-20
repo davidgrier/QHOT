@@ -10,8 +10,8 @@ from pathlib import Path
 from qtpy import QtWidgets
 
 import QHOT.tasks
-from QHOT.lib.QSaveFile import QSaveFile
-from QHOT.lib.tasks.QTask import QTask
+from QHOT.lib.qsavefile import QSaveFile
+from QHOT.lib.tasks.qtask import QTask
 
 try:
     from taskmanagers import manager_for, program_tasks

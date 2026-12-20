@@ -101,7 +101,7 @@ qhot.py (QHOTWindow)
 
 **Hardware decisions.**  The SLM is the second screen, always: it is hardware, and nothing needs to choose (with one screen it opens on the primary, `-s`).  There is no correction of the phase response of the SLM, because there is no way to calibrate it yet; add it when there is.
 
-**The engine needs no Qt.**  `Optics`, `Geometry`, the backends, `reference`, `TrapSpec`, `structure` and `hottypes` import without any Qt binding or pyqtgraph, so a script or a notebook computes a hologram with no `QApplication`; `tests/test_engine.py` checks it in an interpreter that cannot import Qt. Keep it so: nothing of the engine imports `qtpy`, a trap class, or a package `__init__` that does. For that, `QHOT.lib`, `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when they are asked for (`lib/lazy.py`): `from QHOT.lib.traps import QTrap` works as before, and a new class goes into the `names` of the package's `lazy(...)` call and its `TYPE_CHECKING` block. The package that `lazy` makes keeps the class, and not the module, under the name `QFoo`.
+**The engine needs no Qt.**  `Optics`, `Geometry`, the backends, `reference`, `TrapSpec`, `structure` and `hottypes` import without any Qt binding or pyqtgraph, so a script or a notebook computes a hologram with no `QApplication`; `tests/test_engine.py` checks it in an interpreter that cannot import Qt. Keep it so: nothing of the engine imports `qtpy`, a trap class, or a package `__init__` that does. For that, `QHOT.lib`, `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when they are asked for (`lib/lazy.py`): `from QHOT.lib.traps import QTrap` works as before, and a new class goes into the `names` of the package's `lazy(...)` call and its `TYPE_CHECKING` block.
 
 **Hologram computation** (`lib/holograms/`):
 - `QCGH.py` — calibration parameters (pixel pitch, wavelength, focal length, etc.) and the pipeline: `compute(pattern)`, `hologramReady`, `computeFailed`
@@ -127,7 +127,8 @@ QHOT is a finished program, and the framework in `qhot.py` is not for users to t
 - Tests live in `tests/` and mirror the `lib/` and `traps/` structure
 - Qt widgets require a `QApplication` instance; tests use `QApplication.instance() or QApplication(sys.argv)`
 - Qt signals are tested with `QtTest.QSignalSpy`
-- CI runs headless with `QT_QPA_PLATFORM=offscreen`. Each push runs Lint, Types, the wheel and four test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), 3.14 with PyQt6, and macOS 3.12; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6 and 3.14 with PyQt5 weekly. Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
+- The tests are headless by default: `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` unless it is set, so a local run opens no windows (`QT_QPA_PLATFORM=cocoa python -m pytest` shows them). CI sets it too.
+- CI: each push runs Lint, Types, the wheel and four test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), 3.14 with PyQt6, and macOS 3.12; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6 and 3.14 with PyQt5 weekly. Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
 - Coverage config in `pyproject.toml` under `[tool.coverage.*]`; CI measures it, and a leg fails below `fail_under` (95; the legs without torch and numba reach 96)
 - Use `# pragma: no cover` for example/main blocks and GPU-only code paths
 - `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr]>=4.32.0`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied
@@ -167,37 +168,12 @@ Traps do not import the hologram pipeline: they are given a `Geometry`. `referen
 
 Names follow Qt for Qt and Python for the rest, as in QVideo:
 - **`Q` means a Qt object**, as in QVideo: a class that is a `QObject` (a widget, a thread, a trap, a document) has a leading `Q`, and a class of pure Python has none (`Optics`, `Geometry`, `TrapSpec`, `Gestures`, `Backend`). Two groups are exempt on purpose: the concrete tasks (`Delay`, `AddTweezer`, ...), whose names are the task types that people write by hand in queue files, and the undo commands, which are `QUndoCommand`s and not `QObject`s. `tests/test_naming.py` checks the rule.
-- A module that holds a Qt class is named after the class: `QFoo.py` holds `class QFoo` (and the traps and tasks, which are `QTrap` and `QTask` subclasses, keep the names of their classes). Do **not** rename these to snake_case.
-- Every other module has a short, lowercase name: `optics.py`, `trapspec.py`, `reference.py`, `lettersymbol.py`, `chooser.py`.
+- **A module is named for its main class, in lowercase, with the `Q` if the class has one**, as in QVideo: `qtrap.py` holds `QTrap`, `optics.py` holds `Optics`, `addtweezer.py` holds `AddTweezer`, `chooser.py` holds the functions that choose. No file name has a capital letter, so a module is never the same name as its class (a package that re-exports `QTrap` does not hide `qtrap`), and the file of a class is found by lowercasing its name. `tests/test_naming.py` checks it.
 - A family of implementations is a package of private modules, `_name.py`, whose package `__init__.py` exports the public classes: `backends/_numba.py` holds `NumbaBackend`, and you import it from `QHOT.lib.holograms.backends`. The underscore says "import from the package", and the class can have the name of its module's topic without shadowing it. A private module may still be imported by a test, to patch it.
 - Use `camelCase` for everything a Qt class has, public or private: methods, properties and attributes (`toDict`, `fromDict`, `queueSize`, `self._isOpen`, `self._rotationAngle`). Qt calls its own `setEnabled`, so the class should read the same.
 - Use `snake_case` for a pure-Python class (`Optics.from_settings`) and for module functions (`choose_cgh`, `build_parser`), as QVideo does. The names of a task's `parameters` are data that is saved in files, and keep their Python spelling (`selected_only`).
 - When renaming, update both the source file and all corresponding test files, and list a new package in `pyproject.toml` (`tests/test_packaging.py` checks).
 
-## `__init__.py` re-exports and `mock.patch`
+## Patching a module
 
-Because every module `QFoo.py` defines a class `QFoo` with the same name, doing
-`from .QFoo import QFoo` in an `__init__.py` shadows the submodule with the class.
-`mock.patch('pkg.QFoo.attr')` resolves names via `getattr`, so it then finds the
-class instead of the module and fails.
-
-The fix is to use `patch.object` in tests rather than string-based patch targets.
-`import pkg.mod as alias` also uses attribute lookup, so it has the same problem.
-Use `importlib.import_module` instead, which looks up `sys.modules` directly:
-
-```python
-# avoid — breaks when QFoo is re-exported from __init__.py
-with patch('QHOT.lib.QFoo.some_name'):
-
-# avoid — import alias also uses attribute lookup, gets the class
-import QHOT.lib.QFoo as _mod
-
-# preferred — importlib bypasses attribute lookup, always returns the module
-import importlib as _importlib
-from QHOT.lib.QFoo import QFoo
-_mod = _importlib.import_module('QHOT.lib.QFoo')
-with patch.object(_mod, 'some_name'):
-```
-
-When adding a class to an `__init__.py` re-export, update any string-based patches
-in the corresponding test file to use `patch.object` at the same time.
+A module's name is its class's, lowercased, so a package that re-exports `QFoo` from `qfoo.py` does not hide the module: `mock.patch('QHOT.lib.qfoo.some_name')` and `import QHOT.lib.qfoo as _mod` work. The packages `QHOT.lib`, `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes lazily (`lib/lazy.py`), so import the module that you patch before you patch it.

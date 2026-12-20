@@ -4,7 +4,7 @@ Holograms
 QCGH
 ----
 
-.. automodule:: QHOT.lib.holograms.QCGH
+.. automodule:: QHOT.lib.holograms.qcgh
    :members:
 
 Optics
@@ -39,11 +39,11 @@ Backends
 .. autoclass:: QHOT.lib.holograms.backends.CupyBackend
    :members:
 
-.. automodule:: QHOT.lib.holograms.QHologramWorker
+.. automodule:: QHOT.lib.holograms.qhologramworker
    :members:
 
 QCGHTree
 --------
 
-.. automodule:: QHOT.lib.holograms.QCGHTree
+.. automodule:: QHOT.lib.holograms.qcghtree
    :members:

@@ -3,11 +3,11 @@ import unittest
 
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.lib.tasks.QTaskManager import QTaskManager
-from QHOT.tasks.BeginRepeat import BeginRepeat
-from QHOT.tasks.Delay import Delay
-from QHOT.tasks.Repeat import Repeat
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.tasks.qtaskmanager import QTaskManager
+from QHOT.tasks.beginrepeat import BeginRepeat
+from QHOT.tasks.delay import Delay
+from QHOT.tasks.repeat import Repeat
 
 try:
     from taskmanagers import Screen, manager_for

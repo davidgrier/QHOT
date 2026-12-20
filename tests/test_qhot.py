@@ -22,7 +22,7 @@ from qtpy import QtCore, QtGui, QtTest, QtWidgets
 from QVideo.cameras import chooser
 
 from QHOT.lib import QSLM
-from QHOT.lib.QHOTScreen import QHOTScreen
+from QHOT.lib.qhotscreen import QHOTScreen
 from QHOT.lib.holograms import QCGH
 from QHOT.lib.holograms import reference as ref
 from QHOT.lib.traps import QTrapGroup
@@ -767,24 +767,24 @@ type = "ClearTraps"
         self.window.manager.clear()
 
     def test_a_mistake_in_the_name_of_a_task_names_it(self):
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.open_by_hand('[[tasks]]\ntype = "Dely"\n')
         self.assertIn("unknown task type: 'Dely'", self.message())
         self.assertEqual(self.window.manager.scheduled, [])
 
     def test_a_mistake_in_the_name_of_a_parameter_names_it(self):
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.open_by_hand('[[tasks]]\ntype = "Delay"\nframe = 5\n')
         self.assertIn("'frame'", self.message())
         self.assertEqual(self.window.manager.scheduled, [])
 
     def test_a_task_with_no_type_says_so(self):
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.open_by_hand('[[tasks]]\nframes = 5\n')
         self.assertIn("needs a 'type'", self.message())
 
     def test_a_fault_in_the_toml_says_where(self):
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.open_by_hand('[[tasks]]\ntype = Delay\n')
         self.assertIn('line 2', self.message())
 

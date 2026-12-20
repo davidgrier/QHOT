@@ -9,7 +9,7 @@ import subprocess
 import sys
 import unittest
 
-MODULES = ('QHOT.traps', 'QHOT.traps.QTweezer', 'QHOT.traps.QTrapArray',
+MODULES = ('QHOT.traps', 'QHOT.traps.qtweezer', 'QHOT.traps.qtraparray',
            'QHOT.lib.traps', 'QHOT.lib.traps.commands', 'QHOT.tasks',
            'QHOT.lib.tasks', 'QHOT.lib.holograms')
 

@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 from qtpy import QtWidgets
 
-from QHOT.lib.QSaveFile import QSaveFile
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.LoadTraps import LoadTraps
+from QHOT.lib.qsavefile import QSaveFile
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.loadtraps import LoadTraps
 
 try:
     from taskmanagers import attached

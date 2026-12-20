@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.Move import Move
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.move import Move
 
 try:
     from taskmanagers import attached

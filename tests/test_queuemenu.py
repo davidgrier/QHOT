@@ -5,9 +5,9 @@ from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets
 
 import QHOT.tasks
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.lib.tasks.QTaskManager import QTaskManager
-from QHOT.lib.tasks.QueueMenu import QueueMenu
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.tasks.qtaskmanager import QTaskManager
+from QHOT.lib.tasks.queuemenu import QueueMenu
 
 try:
     from taskmanagers import Screen, manager_for
@@ -84,13 +84,13 @@ class TestQueueMenuSelection(unittest.TestCase):
 
     def test_no_manager_logs_warning(self):
         name = next(iter(QTask._registry))
-        with self.assertLogs('QHOT.lib.tasks.QueueMenu', level='WARNING') as cm:
+        with self.assertLogs('QHOT.lib.tasks.queuemenu', level='WARNING') as cm:
             self.menu._onTaskSelected(name)
         self.assertTrue(any('No manager' in line for line in cm.output))
 
     def test_unknown_task_logs_warning(self):
         self.menu.manager = self.manager
-        with self.assertLogs('QHOT.lib.tasks.QueueMenu', level='WARNING') as cm:
+        with self.assertLogs('QHOT.lib.tasks.queuemenu', level='WARNING') as cm:
             self.menu._onTaskSelected('NonExistentTask')
         self.assertTrue(any('Unknown task' in line for line in cm.output))
 

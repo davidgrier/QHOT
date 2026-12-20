@@ -17,7 +17,7 @@ share of the 2018 Nobel Prize in Physics, awarded "for the optical
 tweezers and their application to biological systems"
 (`The Nobel Prize in Physics 2018
 <https://www.nobelprize.org/prizes/physics/2018/summary/>`_).  In QHOT a plain focused beam is a
-:class:`~QHOT.traps.QTweezer.QTweezer`.
+:class:`~QHOT.traps.qtweezer.QTweezer`.
 
 Holographic optical trapping
 ----------------------------
@@ -68,8 +68,8 @@ phase are modulated around the ring by :cite:t:`curtis2003b`.
 :cite:t:`roichman2006` project extended traps of other shapes by
 shaping the phase.
 In QHOT these are the
-:class:`~QHOT.traps.QVortex.QVortex` and
-:class:`~QHOT.traps.QRingTrap.QRingTrap`, and a group of traps is
+:class:`~QHOT.traps.qvortex.QVortex` and
+:class:`~QHOT.traps.qringtrap.QRingTrap`, and a group of traps is
 structured by the superposition of its members.
 
 Real-time computation

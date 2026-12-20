@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 from qtpy import QtCore
 
 from QHOT.lib.tasks import QTaskManager
-from QHOT.lib.tasks.QTask import QTask
+from QHOT.lib.tasks.qtask import QTask
 
 RESOURCES = 'overlay cgh dvr save image'.split()
 

@@ -6,7 +6,9 @@ undo commands, which are ``QUndoCommand`` and not ``QObject``.
 '''
 import importlib
 import inspect
+import pathlib
 import pkgutil
+import subprocess
 import unittest
 
 from qtpy import QtCore
@@ -33,6 +35,22 @@ class TestTheNamesOfClasses(unittest.TestCase):
             with self.subTest(cls=f'{module}.{name}'):
                 self.assertEqual(name.startswith('Q'),
                                  issubclass(cls, QtCore.QObject))
+
+
+class TestTheNamesOfModules(unittest.TestCase):
+
+    def test_no_module_has_a_capital_letter(self):
+        root = pathlib.Path(QHOT.__file__).parent
+        tracked = subprocess.run(['git', 'ls-files', '*.py'],
+                                 cwd=root,
+                                 capture_output=True,
+                                 text=True,
+                                 check=False).stdout.split()
+        if not tracked:  # pragma: no cover -- not a git checkout
+            self.skipTest('not a git checkout')
+        capitals = [f for f in tracked
+                    if f != f.lower() and not f.startswith('docs/')]
+        self.assertEqual(capitals, [])
 
 
 if __name__ == '__main__':  # pragma: no cover

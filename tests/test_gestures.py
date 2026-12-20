@@ -5,11 +5,11 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from qtpy import QtCore, QtTest, QtWidgets
 
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
-from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.lib.traps.gestures import Gestures, Rotation
-from QHOT.traps.QTweezer import QTweezer
+from QHOT.traps.qtweezer import QTweezer
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

@@ -2,10 +2,10 @@
 import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
-from QHOT.lib.traps.QTrapGroup import QTrapGroup  # must precede traps imports
-from QHOT.traps.QTrapArray import QTrapArray
-from QHOT.traps.QLetterArray import QLetterArray, _FONT, _char_positions, _char_mask
-from QHOT.traps.QTweezer import QTweezer
+from QHOT.lib.traps.qtrapgroup import QTrapGroup  # must precede traps imports
+from QHOT.traps.qtraparray import QTrapArray
+from QHOT.traps.qletterarray import QLetterArray, _FONT, _char_positions, _char_mask
+from QHOT.traps.qtweezer import QTweezer
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

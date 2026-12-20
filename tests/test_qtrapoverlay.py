@@ -5,11 +5,11 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
-from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.lib.traps.commands import RemoveTrapCommand
-from QHOT.traps.QTweezer import QTweezer
+from QHOT.traps.qtweezer import QTweezer
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -478,7 +478,7 @@ class TestReshapeSignals(unittest.TestCase):
     '''Cover _connectGroup, _onGroupReshaping, _onGroupReshaped.'''
 
     def setUp(self):
-        from QHOT.traps.QTrapArray import QTrapArray
+        from QHOT.traps.qtraparray import QTrapArray
         self.overlay = make_overlay()
         self.array = QTrapArray(shape=(2, 2), separation=10.)
         self.overlay.addTrap(self.array)
@@ -551,7 +551,7 @@ class TestSaveLoad(unittest.TestCase):
         self.assertAlmostEqual(trap.z, 7.)
 
     def test_roundtrip_group(self):
-        from QHOT.lib.traps.QTrapGroup import QTrapGroup
+        from QHOT.lib.traps.qtrapgroup import QTrapGroup
         grp = QTrapGroup(r=(0., 0., 0.), phase=0.)
         grp.addTrap(QTweezer(r=(10., 10., 0.), phase=0.))
         grp.addTrap(QTweezer(r=(20., 20., 0.), phase=0.))
@@ -560,7 +560,7 @@ class TestSaveLoad(unittest.TestCase):
         self.assertEqual(len(list(self.overlay.leaves())), 2)
 
     def test_roundtrip_trap_array(self):
-        from QHOT.traps.QTrapArray import QTrapArray
+        from QHOT.traps.qtraparray import QTrapArray
         arr = QTrapArray(shape=(3, 2), separation=30., r=(100., 100., 0.))
         self.overlay.addTrap(arr)
         self.overlay.fromList(self.overlay.toList())

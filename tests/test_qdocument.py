@@ -6,8 +6,8 @@ from unittest.mock import MagicMock
 
 from qtpy import QtGui, QtTest
 
-from QHOT.lib.QDocument import QDocument
-from QHOT.lib.QJsonDocument import QJsonDocument
+from QHOT.lib.qdocument import QDocument
+from QHOT.lib.qjsondocument import QJsonDocument
 
 try:
     from filefixtures import FileCase
@@ -71,7 +71,7 @@ class TestSave(DocumentCase):
 
     def test_a_file_that_cannot_be_written_is_reported_not_raised(self):
         self.document.filename = str(self.home / 'no' / 'such' / 'x.json')
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.document.save()
         self.assertTrue(self.message().startswith('Could not save traps'))
         self.assertEqual(self.document.filename,
@@ -173,7 +173,7 @@ class TestOpen(DocumentCase):
                            ('not json', bad)):
             with self.subTest(name):
                 with self.answering('getOpenFileName', path):
-                    with self.assertLogs('QHOT.lib.QFileAction',
+                    with self.assertLogs('QHOT.lib.qfileaction',
                                          level='ERROR'):
                         self.document.open()
                 self.assertTrue(
@@ -193,7 +193,7 @@ class TestOpen(DocumentCase):
         path = self.files.writeJson([{'type': 'Strange'}],
                                  str(self.data / 'in.json'))
         with self.answering('getOpenFileName', path):
-            with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+            with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
                 failing.open()
         self.assertIn('Unknown trap type', status[0][0])
         self.assertIsNone(failing.filename)

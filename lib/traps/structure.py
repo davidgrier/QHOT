@@ -10,8 +10,8 @@ The fields are here, and not in the classes of the traps, because a trap is
 a Qt object and a hologram needs no Qt: the hologram engine
 (:mod:`~QHOT.lib.holograms.reference`, the backends, ``Optics`` and
 ``TrapSpec``) runs in a script or a notebook without a ``QApplication``.
-A :class:`~QHOT.lib.traps.QTrap.QTrap` asks for its field with
-:meth:`~QHOT.lib.traps.QTrap.QTrap.structuringField`, which calls
+A :class:`~QHOT.lib.traps.qtrap.QTrap` asks for its field with
+:meth:`~QHOT.lib.traps.qtrap.QTrap.structuringField`, which calls
 :func:`structuring_field` with the name of its class, the ``kind`` of its
 :class:`~QHOT.lib.traps.trapspec.TrapSpec`.
 

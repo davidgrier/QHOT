@@ -4,7 +4,7 @@ import unittest
 
 from qtpy import QtTest
 
-from QHOT.lib.QTomlDocument import QTomlDocument
+from QHOT.lib.qtomldocument import QTomlDocument
 
 try:
     from filefixtures import FileCase
@@ -122,7 +122,7 @@ class TestOpen(TomlCase):
 
     def test_a_file_with_no_tasks_says_what_is_missing(self):
         path = self.hand('title = "nothing here"\n')
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.open(path)
         self.assertIn('no [[tasks]] tables', self.message())
         self.assertEqual(self.loaded, [])
@@ -130,7 +130,7 @@ class TestOpen(TomlCase):
 
     def test_a_fault_in_the_toml_says_where_it_is(self):
         path = self.hand('[[tasks]]\ntype = "Delay"\nframes = = 30\n')
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.open(path)
         self.assertTrue(self.message().startswith('Could not open queue'))
         self.assertIn('line 3', self.message())

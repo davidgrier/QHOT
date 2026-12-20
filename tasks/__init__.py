@@ -1,17 +1,17 @@
 from QHOT.lib.tasks import QTask, QTaskManager
-from .AddTweezer import AddTweezer
-from .BeginRepeat import BeginRepeat
-from .ClearTraps import ClearTraps
-from .Delay import Delay
-from .LoadTraps import LoadTraps
-from .Move import Move
-from .MoveTraps import MoveTraps
-from .Record import Record
-from .Repeat import Repeat
-from .SaveTraps import SaveTraps
-from .Snapshot import Snapshot
-from .StartRecording import StartRecording
-from .StopRecording import StopRecording
+from .addtweezer import AddTweezer
+from .beginrepeat import BeginRepeat
+from .cleartraps import ClearTraps
+from .delay import Delay
+from .loadtraps import LoadTraps
+from .move import Move
+from .movetraps import MoveTraps
+from .record import Record
+from .repeat import Repeat
+from .savetraps import SaveTraps
+from .snapshot import Snapshot
+from .startrecording import StartRecording
+from .stoprecording import StopRecording
 
 
 __all__ = '''

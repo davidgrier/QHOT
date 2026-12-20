@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, call
 
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
+from QHOT.lib.tasks.qtask import QTask
 
 try:
     from taskmanagers import attached
@@ -317,7 +317,7 @@ class TestQTaskSignals(unittest.TestCase):
         task = QTask()
         task.process = MagicMock(side_effect=ValueError('proc error'))
         task._start()
-        with self.assertLogs('QHOT.lib.tasks.QTask', level='ERROR') as logs:
+        with self.assertLogs('QHOT.lib.tasks.qtask', level='ERROR') as logs:
             task._step()   # initialize (ok), then process -> exception
         self.assertIsNotNone(logs.records[0].exc_info)
         self.assertIn('proc error', str(logs.records[0].exc_info[1]))

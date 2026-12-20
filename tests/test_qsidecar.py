@@ -9,10 +9,10 @@ import numpy as np
 from qtpy import QtTest, QtWidgets
 
 from QHOT.lib import QSaveFile
-from QHOT.lib.QSidecar import FORMAT, QSidecar, plain
+from QHOT.lib.qsidecar import FORMAT, QSidecar, plain
 from QHOT.lib.holograms import QCGH
 from QHOT.lib.tasks.recording import startRecording
-from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.traps import QTrapArray, QTweezer
 
 try:
@@ -209,7 +209,7 @@ class TestAFileThatCannotBeWritten(SidecarCase):
             'writeToml',
             side_effect=OSError('disk full'),
         )
-        with full, self.assertLogs('QHOT.lib.QSidecar', level='ERROR'):
+        with full, self.assertLogs('QHOT.lib.qsidecar', level='ERROR'):
             self.record()
         self.assertGreaterEqual(len(spy), 1)
         self.assertIn('disk full', spy[0][0])

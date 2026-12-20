@@ -20,7 +20,7 @@ class TrapSpec:
     that it contains.  It holds numbers and strings only, so it can be
     handed to another thread, compared, hashed and kept as the key of a
     cache.  Nothing that happens to the trap afterwards changes it.  Make
-    one with :meth:`~QHOT.lib.traps.QTrap.QTrap.spec`.
+    one with :meth:`~QHOT.lib.traps.qtrap.QTrap.spec`.
 
     A pattern of traps is a tuple of the specs of its top-level traps.
 
@@ -29,7 +29,7 @@ class TrapSpec:
     kind : str
         Name of the trap's class, which tells the hologram how to make
         the structuring field of the trap (see
-        :meth:`~QHOT.lib.traps.QTrap.QTrap.structuringField`).
+        :meth:`~QHOT.lib.traps.qtrap.QTrap.structuringField`).
     r : tuple[float, float, float]
         Position of the trap in the camera plane [pixels]: (x, y, z).  For
         a group, the center that the group is moved by.

@@ -20,13 +20,13 @@ layers below it.
 Trap layer — ``QHOT.lib.traps``
 --------------------------------
 
-:class:`~QHOT.lib.traps.QTrap.QTrap` is the abstract base for all optical
+:class:`~QHOT.lib.traps.qtrap.QTrap` is the abstract base for all optical
 traps.  Each trap holds a 3D position ``r``, an ``amplitude``, a ``phase``,
 and a ``locked`` flag.  It emits ``changed`` whenever a positional or
 structural property is updated.  When ``locked`` is ``True`` the overlay
 silently ignores move, scroll, and rotate gestures on that trap.
 
-:class:`~QHOT.lib.traps.QTrapGroup.QTrapGroup` provides recursive grouping.
+:class:`~QHOT.lib.traps.qtrapgroup.QTrapGroup` provides recursive grouping.
 Translating a group moves all contained traps together and emits ``changed``
 once on the group.  Rotating a group updates every child position in place and
 emits ``changed`` once, on the group, like a translation.  A group keeps its
@@ -42,7 +42,7 @@ group with all it contains, as a plain, hashable value.
 ``QTrapOverlay.pattern()`` returns the specs of all the traps.  Every hologram
 is computed from such a pattern, never from the live traps.
 
-:class:`~QHOT.lib.traps.QTrapOverlay.QTrapOverlay` is a
+:class:`~QHOT.lib.traps.qtrapoverlay.QTrapOverlay` is a
 ``pyqtgraph.ScatterPlotItem`` that renders each trap as a colored spot and
 keeps the traps.  What the mouse does to them (add, remove, select, drag,
 group, rotate, lock, and break traps) is the business of the
@@ -50,18 +50,18 @@ group, rotate, lock, and break traps) is the business of the
 state of a gesture while it lasts.  Every interactive gesture pushes an undoable
 command onto an embedded ``QUndoStack`` so that all operations can be reversed
 with Ctrl+Z / Cmd+Z; so is an edit in the Traps tab
-(:meth:`~QHOT.lib.traps.QTrapOverlay.QTrapOverlay.editTrap`).
+(:meth:`~QHOT.lib.traps.qtrapoverlay.QTrapOverlay.editTrap`).
 
 **Serialization.**  Every trap class implements ``toDict()``, which returns a
 plain ``dict`` containing a ``'type'`` key (the class name), all registered
 properties, and ``'locked': True`` when the trap is locked (omitted otherwise
-to keep JSON compact).  :class:`~QHOT.lib.traps.QTrapGroup.QTrapGroup` adds a
-``'children'`` list; :class:`~QHOT.traps.QTrapArray.QTrapArray` overrides
+to keep JSON compact).  :class:`~QHOT.lib.traps.qtrapgroup.QTrapGroup` adds a
+``'children'`` list; :class:`~QHOT.traps.qtraparray.QTrapArray` overrides
 this to omit the auto-generated children and instead stores the ``mask`` and,
 if it has random displacements (``fuzz``), their ``seed``, so that a loaded
 array is the array that was saved.  ``QTrapOverlay.toList()`` and
 ``fromList()`` make and read the list of these dicts, which
-:class:`~QHOT.lib.QJsonDocument.QJsonDocument` writes and reads as a JSON
+:class:`~QHOT.lib.qjsondocument.QJsonDocument` writes and reads as a JSON
 array.
 
 **Undo/redo commands** (``QHOT.lib.traps.commands``).
@@ -95,7 +95,7 @@ onto the overlay's ``QUndoStack``:
        mask back.
 
 New trap types are registered automatically via
-:meth:`QTrap.__init_subclass__ <QHOT.lib.traps.QTrap.QTrap.__init_subclass__>`,
+:meth:`QTrap.__init_subclass__ <QHOT.lib.traps.qtrap.QTrap.__init_subclass__>`,
 which inserts every subclass into ``QTrap._registry`` at class-definition time.
 ``load()`` dispatches on the ``'type'`` key using this registry, so custom trap
 classes are supported without any changes to the overlay — they just need to be
@@ -117,7 +117,7 @@ The structuring field of each kind of trap is a function in
 :mod:`QHOT.lib.traps.structure`, of a
 :class:`~QHOT.lib.holograms.optics.Geometry` (the coordinates of the SLM plane)
 and the parameters of the trap, and nothing else;
-:meth:`~QHOT.lib.traps.QTrap.QTrap.structuringField` calls it.  The functions
+:meth:`~QHOT.lib.traps.qtrap.QTrap.structuringField` calls it.  The functions
 are in a module of their own because the engine (``Optics``, the backends,
 ``reference``, ``TrapSpec``) needs no Qt: a script or a notebook computes a
 hologram without a ``QApplication``, and ``tests/test_engine.py`` checks that
@@ -141,7 +141,7 @@ device.  ``CupyBackend`` does the same on an NVIDIA GPU.  The accelerators are
 optional: ``pip install "QHOT[torch]"`` or ``"QHOT[numba]"``.  By default
 QHOT uses PyTorch if it is installed, then numba, then NumPy.
 
-:class:`~QHOT.lib.holograms.QCGH.QCGH` holds the calibration (assigning an
+:class:`~QHOT.lib.holograms.qcgh.QCGH` holds the calibration (assigning an
 attribute emits ``recalculate``) and runs a worker thread with a backend.
 ``QCGH.compute(pattern)`` returns at once.  It captures the pattern and the
 current ``QCGH.optics``, both plain values, so the worker never reads anything
@@ -151,13 +151,13 @@ newest waiting request is kept.  The result arrives as ``hologramReady``.
 UI layer
 --------
 
-:class:`~QHOT.lib.QHOTScreen.QHOTScreen` subclasses
+:class:`~QHOT.lib.qhotscreen.QHOTScreen` subclasses
 ``QVideo.screens.QVideoScreen`` to add a
-:class:`~QHOT.lib.traps.QTrapOverlay.QTrapOverlay` rendered on top of the
+:class:`~QHOT.lib.traps.qtrapoverlay.QTrapOverlay` rendered on top of the
 live camera feed.  It translates Qt mouse and wheel events into the overlay's
 coordinate system and forwards them for trap interaction.
 
-:class:`~QHOT.lib.holograms.QCGHTree.QCGHTree` is a
+:class:`~QHOT.lib.holograms.qcghtree.QCGHTree` is a
 ``pyqtgraph.ParameterTree`` widget that exposes every CGH calibration
 attribute as an editable spin box.  Writing to any parameter directly
 updates the corresponding ``QCGH`` attribute.  The defaults are those of
@@ -165,19 +165,19 @@ updates the corresponding ``QCGH`` attribute.  The defaults are those of
 by (the wavelength, the magnification, the focal length, the pixel pitches,
 the scale) must be positive.
 
-:class:`~QHOT.lib.traps.QTrapWidget.QTrapWidget` is the Traps tab: a table
+:class:`~QHOT.lib.traps.qtrapwidget.QTrapWidget` is the Traps tab: a table
 with a row for each trap and, beneath a group, a row for each of its members.
 It shows positions in screen coordinates.  It does not change the traps
 itself: an edit is announced (``edited``), and the window connects it to
 ``QTrapOverlay.editTrap``, which makes it so that it can be undone.
 
-:class:`~QHOT.lib.QSLM.QSLM` manages the SLM display window on a secondary
+:class:`~QHOT.lib.qslm.QSLM` manages the SLM display window on a secondary
 screen and exposes a ``setData`` slot that accepts a uint8 phase array.
 The shape of a hologram is the shape of that window.  With no secondary
 screen, or with ``-s``, the window is opened on the primary screen with a
 fixed size (640 × 480), so that the shape cannot change under the engine
 that makes the holograms.
-:class:`~QHOT.lib.QSLMWidget.QSLMWidget` shows a preview of the current
+:class:`~QHOT.lib.qslmwidget.QSLMWidget` shows a preview of the current
 hologram inside the main window.
 
 Task framework — ``QHOT.lib.tasks`` / ``QHOT.tasks``
@@ -269,16 +269,16 @@ uses this for ``load()``, ``restart()``, and loop injection.
 
 **UI widgets.**
 
-* :class:`~QHOT.lib.tasks.QTaskManagerWidget.QTaskManagerWidget` — the
+* :class:`~QHOT.lib.tasks.qtaskmanagerwidget.QTaskManagerWidget` — the
   main control panel.  Shows the blocking queue (active task in bold
   with a violet tint; completed tasks grayed; failed tasks in red) and
   a separate background-task list.  Clicking any task reveals its
   editable parameters in a
-  :class:`~QHOT.lib.tasks.QTaskTree.QTaskTree` below.  Pending tasks
+  :class:`~QHOT.lib.tasks.qtasktree.QTaskTree` below.  Pending tasks
   can be reordered by dragging and removed via right-click or
   Delete / Backspace.  Provides Play / Pause, Stop, and Clear buttons.
 
-* :class:`~QHOT.lib.tasks.QueueMenu.QueueMenu` — a submenu that
+* :class:`~QHOT.lib.tasks.queuemenu.QueueMenu` — a submenu that
   populates itself from ``QTask._registry`` and calls
   ``manager.register()`` when the user picks a task type.
 
@@ -290,36 +290,36 @@ uses this for ``load()``, ``restart()``, and loop injection.
 
    * - Class
      - Description
-   * - :class:`~QHOT.tasks.Delay.Delay`
+   * - :class:`~QHOT.tasks.delay.Delay`
      - Wait a fixed number of frames before the next task starts.
-   * - :class:`~QHOT.tasks.BeginRepeat.BeginRepeat`
+   * - :class:`~QHOT.tasks.beginrepeat.BeginRepeat`
      - Marks the start of a repeating block; paired with ``Repeat``.
-   * - :class:`~QHOT.tasks.Repeat.Repeat`
+   * - :class:`~QHOT.tasks.repeat.Repeat`
      - Closes a ``BeginRepeat`` block and repeats it ``n`` times.
-   * - :class:`~QHOT.tasks.AddTweezer.AddTweezer`
+   * - :class:`~QHOT.tasks.addtweezer.AddTweezer`
      - Add a tweezer at a specified position.
-   * - :class:`~QHOT.tasks.ClearTraps.ClearTraps`
+   * - :class:`~QHOT.tasks.cleartraps.ClearTraps`
      - Remove all traps from the overlay.
-   * - :class:`~QHOT.tasks.LoadTraps.LoadTraps`
+   * - :class:`~QHOT.tasks.loadtraps.LoadTraps`
      - Load a trap configuration from a JSON file.  It fails, and with it
        the queue, if there is no file name or the file cannot be read.
-   * - :class:`~QHOT.tasks.SaveTraps.SaveTraps`
+   * - :class:`~QHOT.tasks.savetraps.SaveTraps`
      - Save the current trap configuration to a JSON file.
-   * - :class:`~QHOT.tasks.Move.Move`
+   * - :class:`~QHOT.tasks.move.Move`
      - Move the marked traps and groups, each as a whole, so that their
        centroid reaches a place, over a number of frames.
-   * - :class:`~QHOT.tasks.MoveTraps.MoveTraps`
+   * - :class:`~QHOT.tasks.movetraps.MoveTraps`
      - Move all traps and groups in the overlay, each as a whole, by a
        common displacement.
-   * - :class:`~QHOT.tasks.Snapshot.Snapshot`
+   * - :class:`~QHOT.tasks.snapshot.Snapshot`
      - Capture a single camera frame to a file (PNG or TIFF).
-   * - :class:`~QHOT.tasks.Record.Record`
+   * - :class:`~QHOT.tasks.record.Record`
      - Record for a fixed number of frames as a background task, on the
        recorder of the DVR.
-   * - :class:`~QHOT.tasks.StartRecording.StartRecording`
+   * - :class:`~QHOT.tasks.startrecording.StartRecording`
      - Start the recorder of the DVR as a blocking task; pairs with
        ``StopRecording``.
-   * - :class:`~QHOT.tasks.StopRecording.StopRecording`
+   * - :class:`~QHOT.tasks.stoprecording.StopRecording`
      - Stop the recorder of the DVR; ends a recording started by
        ``StartRecording``.
 
@@ -353,16 +353,16 @@ loggers and not on the root, so ``DEBUG`` does not turn on every library.
 **File menu.**  The File menu is organized into three groups:
 
 * **Open / Save / Save As** — the traps (JSON, a
-  :class:`~QHOT.lib.QJsonDocument.QJsonDocument`) and the task queue (TOML, a
-  :class:`~QHOT.lib.QTomlDocument.QTomlDocument`, which a person can write
+  :class:`~QHOT.lib.qjsondocument.QJsonDocument`) and the task queue (TOML, a
+  :class:`~QHOT.lib.qtomldocument.QTomlDocument`, which a person can write
   by hand: see :doc:`queues`).  Save writes to the file that the
   document was opened from or last saved to, or to a new file with a
   timestamped name if there is none; Save As asks for a file.  The window
   connects each action to its document, and shows what the document says
   in the status bar, including why a file could not be read or written.
 * **Export** submenu — the camera image and the SLM hologram, each a
-  :class:`~QHOT.lib.QImageFile.QImageFile`.  The files are named and
-  written by :class:`~QHOT.lib.QSaveFile.QSaveFile`, which knows nothing
+  :class:`~QHOT.lib.qimagefile.QImageFile`.  The files are named and
+  written by :class:`~QHOT.lib.qsavefile.QSaveFile`, which knows nothing
   of dialogs: a name that is taken gets a counter, so a save never replaces
   an earlier one.  An image is saved as PNG or TIFF, which keep every pixel;
   any other extension is refused.
@@ -386,9 +386,9 @@ overlay without removing any traps.
 ``_setupShortcuts()``:
 
 * **Add Trap** submenu — choose a trap type to place via
-  :class:`~QHOT.lib.traps.QTrapMenu.QTrapMenu`.
+  :class:`~QHOT.lib.traps.qtrapmenu.QTrapMenu`.
 * **Add Tweezer** (Ctrl+T / Cmd+T) — immediately adds a
-  :class:`~QHOT.traps.QTweezer.QTweezer` at the optical axis
+  :class:`~QHOT.traps.qtweezer.QTweezer` at the optical axis
   (``QCGH.xc``, ``QCGH.yc``).
 * **Clear Traps** (Ctrl+Backspace / Cmd+Backspace) — removes all traps
   and clears the undo stack.
@@ -465,9 +465,9 @@ existing File and Tasks actions:
    a group changes (a subgroup reports through the group above it), or
    traps are added or removed: the overlay emits ``patternChanged``.  Or
    the calibration changes: the CGH emits ``recalculate``.
-2. The CGH follows the overlay (:meth:`~QHOT.lib.holograms.QCGH.QCGH.follow`):
+2. The CGH follows the overlay (:meth:`~QHOT.lib.holograms.qcgh.QCGH.follow`):
    it notes that the hologram is out of date, and a timer of its own
-   (:attr:`~QHOT.lib.holograms.QCGH.QCGH.INTERVAL`, 15 ms), independent of
+   (:attr:`~QHOT.lib.holograms.qcgh.QCGH.INTERVAL`, 15 ms), independent of
    the video, calls ``QCGH.compute(overlay.pattern())`` if something
    changed.  The hologram therefore keeps up with the traps however
    slowly the camera delivers frames.
@@ -489,16 +489,16 @@ The :mod:`QHOT.traps` package provides ready-to-use trap classes:
 
    * - Class
      - Description
-   * - :class:`~QHOT.traps.QTweezer.QTweezer`
+   * - :class:`~QHOT.traps.qtweezer.QTweezer`
      - Single Gaussian tweezer
-   * - :class:`~QHOT.traps.QVortex.QVortex`
+   * - :class:`~QHOT.traps.qvortex.QVortex`
      - Laguerre-Gaussian vortex beam
-   * - :class:`~QHOT.traps.QRingTrap.QRingTrap`
+   * - :class:`~QHOT.traps.qringtrap.QRingTrap`
      - Ring-shaped optical trap
-   * - :class:`~QHOT.traps.QTrapArray.QTrapArray`
+   * - :class:`~QHOT.traps.qtraparray.QTrapArray`
      - Rectangular grid of tweezers with optional mask and position jitter,
        which a ``seed`` makes reproducible
-   * - :class:`~QHOT.traps.QLetterArray.QLetterArray`
+   * - :class:`~QHOT.traps.qletterarray.QLetterArray`
      - Single dot-matrix character rendered as tweezers
-   * - :class:`~QHOT.traps.QTextArray.QTextArray`
+   * - :class:`~QHOT.traps.qtextarray.QTextArray`
      - String of ``QLetterArray`` characters

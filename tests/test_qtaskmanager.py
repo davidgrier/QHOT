@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.lib.tasks.QTaskManager import QTaskManager
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.tasks.qtaskmanager import QTaskManager
 
 try:
     from taskmanagers import RESOURCES, Screen, manager_for, attached
@@ -539,14 +539,14 @@ class TestQTaskManagerSchedule(unittest.TestCase):
         self.manager.clear()
 
     def test_restart_reruns_schedule(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         self.manager.register(Delay(frames=5))
         self.manager.restart()
         self.assertEqual(len(self.manager.scheduled), 1)
         self.assertEqual(self.manager.activeRaw.frames, 5)
 
     def test_restart_creates_fresh_instances(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         task = Delay(frames=1)
         self.manager.register(task)
         self._emit(1)         # task completes
@@ -571,34 +571,34 @@ class TestQTaskManagerAutoReset(unittest.TestCase):
             self.screen.draw()
 
     def test_manager_paused_after_auto_reset(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         self.manager.register(Delay(frames=1))
         self._emit(1)             # task completes → auto-reset
         self.assertTrue(self.manager.paused)
 
     def test_first_task_activated_after_auto_reset(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         task = Delay(frames=1)
         self.manager.register(task)
         self._emit(1)             # task completes → auto-reset, re-activated
         self.assertIs(self.manager.activeRaw, task)
 
     def test_task_running_after_auto_reset(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         task = Delay(frames=1)
         self.manager.register(task)
         self._emit(1)
         self.assertEqual(task.state, QTask.State.RUNNING)
 
     def test_schedule_preserved_after_auto_reset(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         task = Delay(frames=1)
         self.manager.register(task)
         self._emit(1)
         self.assertIn(task, self.manager.scheduled)
 
     def test_resuming_after_auto_reset_reruns_tasks(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         from qtpy import QtTest
         task = Delay(frames=1)
         self.manager.register(task)
@@ -609,7 +609,7 @@ class TestQTaskManagerAutoReset(unittest.TestCase):
         self.assertGreater(len(spy), 0)
 
     def test_stop_leaves_manager_paused(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         self.manager.register(Delay(frames=1))
         self.manager.stop()
         self.assertTrue(self.manager.paused)
@@ -673,7 +673,7 @@ class TestQTaskManagerLoad(unittest.TestCase):
             dvr=self.dvr)
 
     def test_load_registers_tasks(self):
-        from QHOT.tasks.ClearTraps import ClearTraps
+        from QHOT.tasks.cleartraps import ClearTraps
         t1, t2 = ClearTraps(), ClearTraps()
         self.manager.register(t1)   # becomes active
         self.manager.register(t2)   # queued
@@ -683,38 +683,38 @@ class TestQTaskManagerLoad(unittest.TestCase):
         self.assertIsNotNone(self.manager.activeRaw)
 
     def test_load_injects_overlay(self):
-        from QHOT.tasks.ClearTraps import ClearTraps
+        from QHOT.tasks.cleartraps import ClearTraps
         d = ClearTraps().toDict()
         self.manager.load([d])
         self.assertIs(self.manager.activeRaw.overlay, self.overlay)
 
     def test_load_injects_cgh(self):
-        from QHOT.tasks.ClearTraps import ClearTraps
+        from QHOT.tasks.cleartraps import ClearTraps
         d = ClearTraps().toDict()
         self.manager.load([d])
         self.assertIs(self.manager.activeRaw.cgh, self.cgh)
 
     def test_load_injects_dvr(self):
-        from QHOT.tasks.ClearTraps import ClearTraps
+        from QHOT.tasks.cleartraps import ClearTraps
         d = ClearTraps().toDict()
         self.manager.load([d])
         self.assertIs(self.manager.activeRaw.dvr, self.dvr)
 
     def test_load_preserves_task_params(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         d = Delay(frames=99).toDict()
         self.manager.load([d])
         self.assertEqual(self.manager.activeRaw.frames, 99)
 
     def test_load_appends_to_existing_queue(self):
-        from QHOT.tasks.ClearTraps import ClearTraps
+        from QHOT.tasks.cleartraps import ClearTraps
         self.manager.register(QTask())       # becomes active
         self.manager.register(QTask())       # queued
         self.manager.load([ClearTraps().toDict()])
         self.assertEqual(self.manager.queueSize, 2)
 
     def test_load_multiple_tasks_in_order(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         dicts = [Delay(frames=i).toDict() for i in (10, 20, 30)]
         self.manager.load(dicts)
         # first task activated (not yet stepped) — still in queued
@@ -759,7 +759,7 @@ class TestQTaskManagerRemove(unittest.TestCase):
 
     def test_remove_active_logs_warning(self):
         t1 = self._register(1)[0]
-        with self.assertLogs('QHOT.lib.tasks.QTaskManager', level='WARNING'):
+        with self.assertLogs('QHOT.lib.tasks.qtaskmanager', level='WARNING'):
             self.manager.remove(t1)
 
     def test_remove_task_not_in_schedule_is_noop(self):
@@ -769,7 +769,7 @@ class TestQTaskManagerRemove(unittest.TestCase):
         self.assertEqual(len(self.manager.scheduled), 1)
 
     def test_remove_completed_task(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         mgr = manager_for(self.screen)
         d1 = Delay(frames=0)
         d2 = Delay(frames=0)
@@ -912,7 +912,7 @@ class TestQTaskManagerReorder(unittest.TestCase):
         t1, t2, t3 = self._register(3)
         # Complete t1 by stepping it (t1 has duration=None, won't complete)
         # Use a zero-duration task instead
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         mgr = manager_for(screen)
         d1 = Delay(frames=0)
         d2 = Delay(frames=0)

@@ -4,9 +4,9 @@ from unittest.mock import MagicMock
 
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.lib.tasks.QTaskManager import QTaskManager
-from QHOT.lib.tasks.QTaskManagerWidget import (
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.tasks.qtaskmanager import QTaskManager
+from QHOT.lib.tasks.qtaskmanagerwidget import (
     QTaskManagerWidget, _ROLE, _dropPoint)
 
 try:
@@ -333,7 +333,7 @@ class TestQTaskManagerWidgetParamTree(unittest.TestCase):
         self.assertIsNone(self.widget._taskTree)
 
     def test_clicking_active_task_populates_param_tree(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         task = Delay(frames=100)
         self.manager.register(task)
         self._emit()          # first frame: task becomes active (index 0)
@@ -347,7 +347,7 @@ class TestQTaskManagerWidgetParamTree(unittest.TestCase):
         self.assertEqual(root.child(0).childCount(), n_params)
 
     def test_clicking_pending_task_populates_param_tree(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         t1 = Delay(frames=100)
         t2 = Delay(frames=200)
         self.manager.register(t1)
@@ -362,7 +362,7 @@ class TestQTaskManagerWidgetParamTree(unittest.TestCase):
         self.assertEqual(root.child(0).childCount(), n_params)
 
     def test_param_tree_removed_when_task_cleared(self):
-        from QHOT.tasks.Delay import Delay
+        from QHOT.tasks.delay import Delay
         task = Delay(frames=100)
         self.manager.register(task)
         self._emit()
@@ -429,7 +429,7 @@ class TestQTaskManagerWidgetRemove(unittest.TestCase):
         remove_action = MagicMock()
         fake_menu.addAction.return_value = remove_action
         fake_menu.exec.return_value = remove_action
-        module = sys.modules['QHOT.lib.tasks.QTaskManagerWidget']
+        module = sys.modules['QHOT.lib.tasks.qtaskmanagerwidget']
         with patch.object(module, 'QtWidgets') as mock_qtw:
             mock_qtw.QMenu.return_value = fake_menu
             with patch.object(self.manager, 'remove') as mock_remove:
@@ -447,7 +447,7 @@ class TestQTaskManagerWidgetRemove(unittest.TestCase):
         remove_action = MagicMock()
         fake_menu.addAction.return_value = remove_action
         fake_menu.exec.return_value = None
-        module = sys.modules['QHOT.lib.tasks.QTaskManagerWidget']
+        module = sys.modules['QHOT.lib.tasks.qtaskmanagerwidget']
         with patch.object(module, 'QtWidgets') as mock_qtw:
             mock_qtw.QMenu.return_value = fake_menu
             self.widget._onQueueContextMenu(
@@ -468,7 +468,7 @@ class TestDraggableQueueListCanDropAt(unittest.TestCase):
     '''
 
     def setUp(self):
-        from QHOT.lib.tasks.QTaskManagerWidget import _DraggableQueueList
+        from QHOT.lib.tasks.qtaskmanagerwidget import _DraggableQueueList
         # The items hold only a Qt-level reference to their tasks, so the
         # test keeps the tasks and the manager that owns them alive: a
         # task that is collected leaves the item with a dangling pointer,
@@ -506,7 +506,7 @@ class TestDraggableQueueListCanDropAt(unittest.TestCase):
 
     def test_all_pending_any_insert_allowed(self):
         # When no RUNNING/COMPLETED tasks exist, first_pending=0 → always allowed
-        from QHOT.lib.tasks.QTaskManagerWidget import _DraggableQueueList
+        from QHOT.lib.tasks.qtaskmanagerwidget import _DraggableQueueList
         lst = _DraggableQueueList()
         tasks = [QTask() for _ in range(3)]  # keep alive: setData holds only a Qt-level ref
         for task in tasks:

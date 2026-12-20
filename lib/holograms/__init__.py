@@ -11,12 +11,12 @@ from .backends import Backend, NumpyBackend
 from .optics import Geometry, Optics
 
 if TYPE_CHECKING:
-    from .QCGH import QCGH
-    from .QCGHTree import QCGHTree
-    from .QHologramWorker import QHologramWorker
+    from .qcgh import QCGH
+    from .qcghtree import QCGHTree
+    from .qhologramworker import QHologramWorker
 
 __all__ = ('Backend QCGH Geometry NumpyBackend Optics QCGHTree '
            'QHologramWorker').split()
 
 __getattr__, __dir__ = lazy(__name__, dict(
-    QCGH='QCGH', QCGHTree='QCGHTree', QHologramWorker='QHologramWorker'))
+    QCGH='qcgh', QCGHTree='qcghtree', QHologramWorker='qhologramworker'))

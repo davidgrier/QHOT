@@ -14,14 +14,14 @@ import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
 from pyqtgraph import mkBrush, mkPen
 
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
 from QHOT.lib.traps.commands import (
     RemoveTrapCommand, LockCommand, MoveCommand, RotateCommand, WheelCommand)
 from QHOT.lib.traps.grouping import break_group, group_within
 
 if TYPE_CHECKING:
-    from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+    from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 
 
 __all__ = 'Gestures Rotation'.split()
@@ -332,7 +332,7 @@ class Gestures:
         '''Mark the group under the cursor for the tasks, or clear its mark.
 
         A marked group is shown with the ``MARKED`` brush (see
-        :meth:`~QHOT.lib.traps.QTrapOverlay.QTrapOverlay.mark`).
+        :meth:`~QHOT.lib.traps.qtrapoverlay.QTrapOverlay.mark`).
 
         Parameters
         ----------

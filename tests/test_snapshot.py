@@ -4,8 +4,8 @@ from unittest.mock import MagicMock, call
 
 from qtpy import QtWidgets
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.Snapshot import Snapshot
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.snapshot import Snapshot
 
 try:
     from taskmanagers import attached

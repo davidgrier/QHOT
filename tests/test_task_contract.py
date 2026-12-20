@@ -13,9 +13,9 @@ from unittest.mock import MagicMock
 from qtpy import QtCore, QtWidgets
 
 import QHOT.tasks
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.lib.tasks.QTaskTree import QTaskTree
-from QHOT.lib.tasks.QueueMenu import QueueMenu
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.tasks.qtasktree import QTaskTree
+from QHOT.lib.tasks.queuemenu import QueueMenu
 
 try:
     from taskmanagers import RESOURCES, Screen, manager_for, program_tasks

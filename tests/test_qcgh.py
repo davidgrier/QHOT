@@ -11,8 +11,8 @@ from qtpy import QtCore, QtGui, QtTest, QtWidgets
 
 from QHOT.lib.holograms import NumpyBackend, Optics
 from QHOT.lib.holograms import reference as ref
-from QHOT.lib.holograms.QCGH import QCGH
-_cgh_mod = _importlib.import_module('QHOT.lib.holograms.QCGH')
+from QHOT.lib.holograms.qcgh import QCGH
+_cgh_mod = _importlib.import_module('QHOT.lib.holograms.qcgh')
 
 try:
     from patterns import SHAPE, levels, optics, tweezer
@@ -228,7 +228,7 @@ class TestSettings(unittest.TestCase):
 
     def test_setter_unknown_key_does_not_raise(self):
         try:
-            with self.assertLogs('QHOT.lib.holograms.QCGH', level='WARNING'):
+            with self.assertLogs('QHOT.lib.holograms.qcgh', level='WARNING'):
                 self.cgh.settings = {'nonexistent': 42}
         except Exception as e:
             self.fail(f'settings setter raised unexpectedly: {e}')
@@ -685,7 +685,7 @@ class TestFailure(PipelineCase):
 
     def test_the_traceback_of_a_failure_is_logged(self):
         cgh = self.make(SlowBackend(delay=0.01, fail=1)).start()
-        with self.assertLogs('QHOT.lib.holograms.QHologramWorker',
+        with self.assertLogs('QHOT.lib.holograms.qhologramworker',
                              level='ERROR') as logs:
             cgh.compute(self.pattern(10))
             wait_for(self.failed, 1)

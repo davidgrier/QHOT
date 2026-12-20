@@ -28,7 +28,7 @@ from typing import NamedTuple
 
 from QHOT import __version__
 from QHOT.lib.holograms import Backend, QCGH, NumpyBackend
-from QHOT.lib.QSLM import QSLM
+from QHOT.lib.qslm import QSLM
 
 __all__ = ('build_parser cgh_parser choose_backend choose_cgh '
            'choose_slm configure_logging').split()

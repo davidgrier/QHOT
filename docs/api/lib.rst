@@ -10,7 +10,7 @@ Types
 QHOTScreen
 ----------
 
-.. automodule:: QHOT.lib.QHOTScreen
+.. automodule:: QHOT.lib.qhotscreen
    :members:
 
 Splash screen
@@ -22,25 +22,25 @@ Splash screen
 QSLM
 ----
 
-.. automodule:: QHOT.lib.QSLM
+.. automodule:: QHOT.lib.qslm
    :members:
 
 QSLMWidget
 ----------
 
-.. automodule:: QHOT.lib.QSLMWidget
+.. automodule:: QHOT.lib.qslmwidget
    :members:
 
 QSaveFile
 ---------
 
-.. automodule:: QHOT.lib.QSaveFile
+.. automodule:: QHOT.lib.qsavefile
    :members:
 
 QSidecar
 --------
 
-.. automodule:: QHOT.lib.QSidecar
+.. automodule:: QHOT.lib.qsidecar
    :members:
 
 Command line
@@ -58,17 +58,17 @@ Letter symbols
 Files that the menu opens and saves
 -----------------------------------
 
-.. automodule:: QHOT.lib.QFileAction
+.. automodule:: QHOT.lib.qfileaction
    :members:
 
-.. automodule:: QHOT.lib.QDocument
+.. automodule:: QHOT.lib.qdocument
    :members:
 
-.. automodule:: QHOT.lib.QJsonDocument
+.. automodule:: QHOT.lib.qjsondocument
    :members:
 
-.. automodule:: QHOT.lib.QTomlDocument
+.. automodule:: QHOT.lib.qtomldocument
    :members:
 
-.. automodule:: QHOT.lib.QImageFile
+.. automodule:: QHOT.lib.qimagefile
    :members:

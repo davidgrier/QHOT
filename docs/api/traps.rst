@@ -10,13 +10,13 @@ Trap infrastructure
 .. automodule:: QHOT.lib.traps.structure
    :members:
 
-.. automodule:: QHOT.lib.traps.QTrap
+.. automodule:: QHOT.lib.traps.qtrap
    :members:
 
-.. automodule:: QHOT.lib.traps.QTrapGroup
+.. automodule:: QHOT.lib.traps.qtrapgroup
    :members:
 
-.. automodule:: QHOT.lib.traps.QTrapOverlay
+.. automodule:: QHOT.lib.traps.qtrapoverlay
    :members:
 
 .. automodule:: QHOT.lib.traps.gestures
@@ -25,10 +25,10 @@ Trap infrastructure
 .. automodule:: QHOT.lib.traps.grouping
    :members:
 
-.. automodule:: QHOT.lib.traps.QTrapWidget
+.. automodule:: QHOT.lib.traps.qtrapwidget
    :members:
 
-.. automodule:: QHOT.lib.traps.QTrapMenu
+.. automodule:: QHOT.lib.traps.qtrapmenu
    :members:
 
 Undo/Redo commands
@@ -41,20 +41,20 @@ Undo/Redo commands
 Concrete trap types
 -------------------
 
-.. automodule:: QHOT.traps.QTweezer
+.. automodule:: QHOT.traps.qtweezer
    :members:
 
-.. automodule:: QHOT.traps.QVortex
+.. automodule:: QHOT.traps.qvortex
    :members:
 
-.. automodule:: QHOT.traps.QRingTrap
+.. automodule:: QHOT.traps.qringtrap
    :members:
 
-.. automodule:: QHOT.traps.QTrapArray
+.. automodule:: QHOT.traps.qtraparray
    :members:
 
-.. automodule:: QHOT.traps.QLetterArray
+.. automodule:: QHOT.traps.qletterarray
    :members:
 
-.. automodule:: QHOT.traps.QTextArray
+.. automodule:: QHOT.traps.qtextarray
    :members:

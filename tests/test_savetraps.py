@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 from qtpy import QtWidgets
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.SaveTraps import SaveTraps
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.savetraps import SaveTraps
 
 try:
     from taskmanagers import attached

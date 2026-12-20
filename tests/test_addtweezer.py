@@ -4,8 +4,8 @@ from unittest.mock import MagicMock, call
 
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.AddTweezer import AddTweezer
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.addtweezer import AddTweezer
 
 try:
     from taskmanagers import attached
@@ -140,7 +140,7 @@ class TestAddTweezerExecution(unittest.TestCase):
 class TestAddTweezerParamSync(unittest.TestCase):
 
     def setUp(self):
-        from QHOT.lib.tasks.QTaskTree import QTaskTree
+        from QHOT.lib.tasks.qtasktree import QTaskTree
         self.QTaskTree = QTaskTree
 
     def test_editing_x_param_updates_attribute(self):

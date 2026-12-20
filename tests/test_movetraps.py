@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.MoveTraps import MoveTraps
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.movetraps import MoveTraps
 
 try:
     from taskmanagers import attached
@@ -220,7 +220,7 @@ class TestMoveTrapsExecution(unittest.TestCase):
 class TestMoveTrapsParamSync(unittest.TestCase):
 
     def setUp(self):
-        from QHOT.lib.tasks.QTaskTree import QTaskTree
+        from QHOT.lib.tasks.qtasktree import QTaskTree
         self.QTaskTree = QTaskTree
 
     def test_editing_dx_updates_attribute_and_duration(self):

@@ -4,10 +4,10 @@ Task framework
 Core abstractions
 -----------------
 
-.. automodule:: QHOT.lib.tasks.QTask
+.. automodule:: QHOT.lib.tasks.qtask
    :members:
 
-.. automodule:: QHOT.lib.tasks.QTaskManager
+.. automodule:: QHOT.lib.tasks.qtaskmanager
    :members:
 
 .. automodule:: QHOT.lib.tasks.recording
@@ -16,53 +16,53 @@ Core abstractions
 UI
 --
 
-.. automodule:: QHOT.lib.tasks.QTaskManagerWidget
+.. automodule:: QHOT.lib.tasks.qtaskmanagerwidget
    :members:
 
-.. automodule:: QHOT.lib.tasks.QTaskTree
+.. automodule:: QHOT.lib.tasks.qtasktree
    :members:
 
-.. automodule:: QHOT.lib.tasks.QueueMenu
+.. automodule:: QHOT.lib.tasks.queuemenu
    :members:
 
 Built-in task types
 -------------------
 
-.. automodule:: QHOT.tasks.Delay
+.. automodule:: QHOT.tasks.delay
    :members:
 
-.. automodule:: QHOT.tasks.BeginRepeat
+.. automodule:: QHOT.tasks.beginrepeat
    :members:
 
-.. automodule:: QHOT.tasks.Repeat
+.. automodule:: QHOT.tasks.repeat
    :members:
 
-.. automodule:: QHOT.tasks.AddTweezer
+.. automodule:: QHOT.tasks.addtweezer
    :members:
 
-.. automodule:: QHOT.tasks.ClearTraps
+.. automodule:: QHOT.tasks.cleartraps
    :members:
 
-.. automodule:: QHOT.tasks.LoadTraps
+.. automodule:: QHOT.tasks.loadtraps
    :members:
 
-.. automodule:: QHOT.tasks.SaveTraps
+.. automodule:: QHOT.tasks.savetraps
    :members:
 
-.. automodule:: QHOT.tasks.Move
+.. automodule:: QHOT.tasks.move
    :members:
 
-.. automodule:: QHOT.tasks.MoveTraps
+.. automodule:: QHOT.tasks.movetraps
    :members:
 
-.. automodule:: QHOT.tasks.Snapshot
+.. automodule:: QHOT.tasks.snapshot
    :members:
 
-.. automodule:: QHOT.tasks.Record
+.. automodule:: QHOT.tasks.record
    :members:
 
-.. automodule:: QHOT.tasks.StartRecording
+.. automodule:: QHOT.tasks.startrecording
    :members:
 
-.. automodule:: QHOT.tasks.StopRecording
+.. automodule:: QHOT.tasks.stoprecording
    :members:

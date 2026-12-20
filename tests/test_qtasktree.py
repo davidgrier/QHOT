@@ -3,8 +3,8 @@ import unittest
 
 from qtpy import QtWidgets
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.lib.tasks.QTaskTree import QTaskTree
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.tasks.qtasktree import QTaskTree
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

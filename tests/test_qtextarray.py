@@ -2,10 +2,10 @@
 import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
-from QHOT.lib.traps.QTrapGroup import QTrapGroup  # must precede traps imports
-from QHOT.traps.QTextArray import QTextArray
-from QHOT.traps.QLetterArray import QLetterArray, _char_positions, _FONT
-from QHOT.traps.QTweezer import QTweezer
+from QHOT.lib.traps.qtrapgroup import QTrapGroup  # must precede traps imports
+from QHOT.traps.qtextarray import QTextArray
+from QHOT.traps.qletterarray import QLetterArray, _char_positions, _FONT
+from QHOT.traps.qtweezer import QTweezer
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
@@ -358,7 +358,7 @@ class TestSerialization(unittest.TestCase):
         self.assertTrue(self.text.toDict()['locked'])
 
     def test_round_trip_through_the_overlay(self):
-        from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+        from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
         overlay = QTrapOverlay()
         overlay.addTrap(self.text)
         before = sorted(map(tuple, (t.r for t in self.text.leaves())))

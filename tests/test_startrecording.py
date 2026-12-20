@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 from qtpy import QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.StartRecording import StartRecording
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.startrecording import StartRecording
 from recordingfixtures import RealDVRCase, make_dvr
 
 try:

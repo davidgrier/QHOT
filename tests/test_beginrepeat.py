@@ -3,8 +3,8 @@ import unittest
 
 from qtpy import QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.BeginRepeat import BeginRepeat
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.beginrepeat import BeginRepeat
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

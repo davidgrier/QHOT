@@ -16,8 +16,8 @@ from QHOT.lib.chooser import (build_parser, cgh_parser, choose_backend,
                                choose_cgh, choose_slm, configure_logging,
                                _CGH_BACKENDS)
 from QHOT.lib.holograms import Backend, NumpyBackend
-from QHOT.lib.holograms.QCGH import QCGH
-from QHOT.lib.QSLM import QSLM
+from QHOT.lib.holograms.qcgh import QCGH
+from QHOT.lib.qslm import QSLM
 _chooser_mod = _importlib.import_module('QHOT.lib.chooser')
 
 

@@ -17,11 +17,11 @@ else:
     QUndoCommand = QtWidgets.QUndoCommand
     QUndoStack = QtWidgets.QUndoStack
 
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
 
 if TYPE_CHECKING:
-    from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+    from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 
 
 __all__ = ('QUndoCommand QUndoStack '
@@ -56,7 +56,7 @@ class AddTrapCommand(QUndoCommand):
         super().__init__('Add trap', parent)
         # Not at the top: QHOT.traps imports this package, which imports
         # this module.
-        from QHOT.traps.QTweezer import QTweezer
+        from QHOT.traps.qtweezer import QTweezer
         self._overlay = overlay
         self._trap = QTweezer(r=(x, y, 0.))
 

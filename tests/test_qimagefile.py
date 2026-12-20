@@ -5,7 +5,7 @@ import numpy as np
 from qtpy import QtGui, QtTest
 from pyqtgraph import ImageItem
 
-from QHOT.lib.QImageFile import QImageFile
+from QHOT.lib.qimagefile import QImageFile
 
 try:
     from filefixtures import FileCase
@@ -66,7 +66,7 @@ class TestSave(ImageCase):
 
     def test_an_image_that_cannot_be_saved_is_reported_not_raised(self):
         self.image = np.zeros((4, 4), dtype=np.float64)    # not 8-bit
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.file.save()
         self.assertTrue(self.message().startswith('Could not save hologram'))
         self.assertEqual(self.written(), [])
@@ -74,7 +74,7 @@ class TestSave(ImageCase):
     def test_an_image_item_with_no_image_is_reported_not_raised(self):
         # the exporter of pyqtgraph raises a plain Exception for this
         self.image = ImageItem()
-        with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+        with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
             self.file.save()
         self.assertTrue(self.message().startswith('Could not save hologram'))
 
@@ -97,7 +97,7 @@ class TestSaveAs(ImageCase):
     def test_a_lossy_format_is_reported_and_nothing_is_written(self):
         path = self.data / 'chosen.jpg'
         with self.answering('getSaveFileName', path):
-            with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+            with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
                 self.file.saveAs()
         self.assertFalse(path.exists())
         self.assertTrue(self.message().startswith('Could not save hologram'))
@@ -128,7 +128,7 @@ class TestSaveAs(ImageCase):
     def test_a_file_that_cannot_be_written_is_reported(self):
         path = self.home / 'no' / 'such' / 'x.png'
         with self.answering('getSaveFileName', path):
-            with self.assertLogs('QHOT.lib.QFileAction', level='ERROR'):
+            with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
                 self.file.saveAs()
         self.assertTrue(self.message().startswith('Could not save hologram'))
 

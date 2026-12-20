@@ -2,7 +2,7 @@
 import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
-from QHOT.traps.QRingTrap import QRingTrap
+from QHOT.traps.qringtrap import QRingTrap
 from QHOT.lib.holograms import Optics
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

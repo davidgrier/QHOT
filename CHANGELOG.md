@@ -13,6 +13,15 @@
   `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when
   they are asked for; the imports of the classes are unchanged.
 
+- **Modules are named for their class, in lowercase.**  `QHOT.lib.traps.QTrap`
+  is `QHOT.lib.traps.qtrap`, `QHOT.traps.QTweezer` is `QHOT.traps.qtweezer`,
+  `QHOT.tasks.AddTweezer` is `QHOT.tasks.addtweezer`, and so on for the 42
+  modules that had a capital letter, as in QVideo.  The classes keep their
+  names, and `from QHOT.lib.traps import QTrap` and `from QHOT.traps import
+  QTweezer` are unchanged; only a script that imports a module by its path
+  needs the new name.  A module is no longer the same name as its class,
+  which ends the `mock.patch` workaround.
+
 - **Fewer jobs in the CI.**  A push runs four test legs (Python 3.11 with
   PyQt5, 3.12 with PyQt6 and numba, 3.14 with PyQt6, macOS 3.12) and a newer
   push cancels the run of an older one; the other combinations run weekly

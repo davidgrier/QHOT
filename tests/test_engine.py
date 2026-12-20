@@ -82,7 +82,7 @@ class TestTheEngineNeedsNoQt(unittest.TestCase):
         result = run(PATH + 'from QHOT.lib import QSLM, build_parser\n'
                      'from QHOT.lib.holograms import QCGH\n'
                      'from QHOT.lib.traps import QTrap, AddTrapCommand\n'
-                     'import QHOT.lib.traps.QTrap\n'
+                     'import QHOT.lib.traps.qtrap\n'
                      'from QHOT.lib.traps import QTrap as again\n'
                      'assert isinstance(QTrap, type) and QTrap is again\n'
                      'assert isinstance(QSLM, type)\n')

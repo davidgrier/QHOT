@@ -6,8 +6,8 @@ import importlib as _importlib
 import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
 
-from QHOT.lib.QSLM import QSLM
-_qslm_mod = _importlib.import_module('QHOT.lib.QSLM')
+from QHOT.lib.qslm import QSLM
+_qslm_mod = _importlib.import_module('QHOT.lib.qslm')
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

@@ -3,9 +3,9 @@ import unittest
 
 from qtpy import QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.StartRecording import StartRecording
-from QHOT.tasks.StopRecording import StopRecording
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.startrecording import StartRecording
+from QHOT.tasks.stoprecording import StopRecording
 from recordingfixtures import RealDVRCase, make_dvr
 
 try:

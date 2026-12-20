@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 from qtpy import QtWidgets, QtTest
 
-from QHOT.lib.tasks.QTask import QTask
-from QHOT.tasks.Delay import Delay
+from QHOT.lib.tasks.qtask import QTask
+from QHOT.tasks.delay import Delay
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

@@ -3,14 +3,14 @@ import sys
 import unittest
 import numpy as np
 from qtpy import QtWidgets
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
-from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.lib.traps.commands import (
     AddTrapCommand, RemoveTrapCommand,
     MoveCommand, RotateCommand, WheelCommand,
     LockCommand, PropertyCommand, QUndoStack)
-from QHOT.traps.QTweezer import QTweezer
+from QHOT.traps.qtweezer import QTweezer
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
@@ -59,7 +59,7 @@ class TestPropertyCommand(unittest.TestCase):
             np.testing.assert_allclose(leaf.r, r)
 
     def test_undoing_a_reshape_gives_the_mask_back(self):
-        from QHOT.traps.QTrapArray import QTrapArray
+        from QHOT.traps.qtraparray import QTrapArray
         mask = np.array([[True, False, True], [True, True, False]])
         array = QTrapArray(r=(100., 100., 0.), shape=(2, 3), mask=mask)
         self.overlay.addTrap(array)
@@ -72,7 +72,7 @@ class TestPropertyCommand(unittest.TestCase):
         self.assertEqual(len(list(array.leaves())), 4)
 
     def test_undoing_a_change_of_separation_keeps_the_mask(self):
-        from QHOT.traps.QTrapArray import QTrapArray
+        from QHOT.traps.qtraparray import QTrapArray
         mask = np.array([[True, False], [True, True]])
         array = QTrapArray(r=(100., 100., 0.), shape=(2, 2), mask=mask)
         self.overlay.addTrap(array)

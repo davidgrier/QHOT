@@ -13,11 +13,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 from qtpy import QtCore
 
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
 
 if TYPE_CHECKING:
-    from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+    from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 
 
 __all__ = 'group_within break_group'.split()

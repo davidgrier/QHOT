@@ -5,8 +5,8 @@ import importlib as _importlib
 
 from qtpy import QtCore, QtWidgets, QtTest
 
-from QHOT.lib.traps.QTrapMenu import QTrapMenu
-_qtrapmenu_mod = _importlib.import_module('QHOT.lib.traps.QTrapMenu')
+from QHOT.lib.traps.qtrapmenu import QTrapMenu
+_qtrapmenu_mod = _importlib.import_module('QHOT.lib.traps.qtrapmenu')
 import QHOT.traps
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -55,7 +55,7 @@ class TestTrapRequested(unittest.TestCase):
         self.assertEqual(len(spy), 1)
 
     def test_emits_correct_trap_class(self):
-        from QHOT.traps.QTweezer import QTweezer
+        from QHOT.traps.qtweezer import QTweezer
         menu = QTrapMenu()
         spy = QtTest.QSignalSpy(menu.trapRequested)
         self._trigger_action(menu, 'QTweezer')
@@ -88,7 +88,7 @@ class TestTrapRequested(unittest.TestCase):
     def test_unknown_trap_does_not_emit(self):
         menu = QTrapMenu()
         spy = QtTest.QSignalSpy(menu.trapRequested)
-        with self.assertLogs('QHOT.lib.traps.QTrapMenu', level='WARNING'):
+        with self.assertLogs('QHOT.lib.traps.qtrapmenu', level='WARNING'):
             menu._onTrapSelected('NoSuchTrap')
         self.assertEqual(len(spy), 0)
 

@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from qtpy import QtCore, QtTest, QtWidgets
 from pyqtgraph import GraphicsLayoutWidget, ImageItem
-from QHOT.lib.QSLMWidget import QSLMWidget
+from QHOT.lib.qslmwidget import QSLMWidget
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

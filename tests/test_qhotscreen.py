@@ -6,10 +6,10 @@ from qtpy import QtWidgets, QtCore, QtGui, QtTest
 
 from QVideo.screens import QVideoScreen
 
-from QHOT.lib.QHOTScreen import QHOTScreen
-from QHOT.lib.traps.QTrap import QTrap
-from QHOT.lib.traps.QTrapGroup import QTrapGroup
-from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
+from QHOT.lib.qhotscreen import QHOTScreen
+from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

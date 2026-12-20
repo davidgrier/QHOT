@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from qtpy import QtWidgets
 
-from QHOT.lib.QSaveFile import QSaveFile
+from QHOT.lib.qsavefile import QSaveFile
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

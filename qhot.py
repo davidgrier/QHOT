@@ -21,16 +21,16 @@ from QVideo.widgets import QUniformityWidget
 from QHOT.lib import (QSLM, QSLMWidget, QSaveFile, build_parser, choose_cgh,
                       choose_slm, configure_logging)
 from QHOT.lib.holograms import QCGH
-from QHOT.lib.holograms.QCGHTree import QCGHTree
-from QHOT.lib.QHOTScreen import QHOTScreen
-from QHOT.lib.QImageFile import QImageFile
-from QHOT.lib.QJsonDocument import QJsonDocument
-from QHOT.lib.QSidecar import QSidecar
-from QHOT.lib.QTomlDocument import QTomlDocument
+from QHOT.lib.holograms.qcghtree import QCGHTree
+from QHOT.lib.qhotscreen import QHOTScreen
+from QHOT.lib.qimagefile import QImageFile
+from QHOT.lib.qjsondocument import QJsonDocument
+from QHOT.lib.qsidecar import QSidecar
+from QHOT.lib.qtomldocument import QTomlDocument
 from QHOT.lib.splash import say, splash
 from QHOT.lib.tasks import QTaskManager, QTaskManagerWidget, QueueMenu
 from QHOT.lib.traps import QTrap, QTrapMenu
-from QHOT.lib.traps.QTrapWidget import QTrapWidget
+from QHOT.lib.traps.qtrapwidget import QTrapWidget
 
 
 logger = logging.getLogger(__name__)

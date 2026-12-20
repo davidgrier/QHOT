@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from qtpy import QtWidgets, QtCore, QtGui, QtTest
 
-from QVideo.lib.QVideoScreen import QVideoScreen
+from QVideo.screens import QVideoScreen
 
 from QHOT.lib.QHOTScreen import QHOTScreen
 from QHOT.lib.traps.QTrap import QTrap

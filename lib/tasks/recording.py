@@ -1,7 +1,7 @@
 '''Start a recording on the recorder of a DVR widget, for the tasks.
 
 The tasks that record video call the recorder of the
-:class:`~QVideo.dvr.QDVRWidget.QDVRWidget` directly.  Clicking its record
+:class:`~QVideo.dvr.qdvrwidget.QDVRWidget` directly.  Clicking its record
 button instead would be unreliable in an experiment that runs unattended:
 the click takes effect a moment later, and the button does nothing at all
 when it is disabled.  The widget would also stop the experiment to ask

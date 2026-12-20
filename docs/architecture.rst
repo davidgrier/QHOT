@@ -147,7 +147,7 @@ UI layer
 --------
 
 :class:`~QHOT.lib.QHOTScreen.QHOTScreen` subclasses
-``QVideo.lib.QVideoScreen`` to add a
+``QVideo.screens.QVideoScreen`` to add a
 :class:`~QHOT.lib.traps.QTrapOverlay.QTrapOverlay` rendered on top of the
 live camera feed.  It translates Qt mouse and wheel events into the overlay's
 coordinate system and forwards them for trap interaction.
@@ -327,7 +327,7 @@ together via Qt signals.
 **Starting up.**  ``main()`` reads the command line (so that ``-h`` and a
 bad value end the program before there is a window), shows a splash screen
 that says what is happening, and starts a
-:class:`~QVideo.lib.QCameraOpener.QCameraOpener`, which opens the camera in
+:class:`~QVideo.lib.qcameraopener.QCameraOpener`, which opens the camera in
 a thread of its own: opening one can take seconds.  Meanwhile it opens the
 SLM and makes the hologram engine, then waits for the camera with the event
 loop running and builds the window.  If the SLM or the engine cannot be
@@ -389,7 +389,7 @@ overlay without removing any traps.
   and clears the undo stack.
 
 **Video tab.**  The video tab contains the camera tree and a
-:class:`~QVideo.lib.QFilterRack.QFilterRack` widget (``QHOT.filter``), whose
+:class:`~QVideo.lib.qfilterrack.QFilterRack` widget (``QHOT.filter``), whose
 ``pipeline`` is the source of the screen.
 ``_addFilters()`` populates the rack at startup with four filters in
 pipeline order: *Color Channel*, *Smoothing*, *Sample and Hold*, and
@@ -400,7 +400,7 @@ the pipeline.  The **Export…** button saves the current enabled pipeline
 as a standalone Python module.
 
 **Uniformity tab.**  The uniformity tab is for adjusting the illumination.
-It holds one :class:`~QVideo.widgets.QUniformityWidget.QUniformityWidget`
+It holds one :class:`~QVideo.widgets.quniformitywidget.QUniformityWidget`
 (``QHOTWindow.uniformity``), which is connected to the video screen and
 nothing else: ``qhot.py`` only makes the connection, and the widget is
 QVideo's.  On every frame that the screen shows, the widget plots the mean

@@ -388,7 +388,7 @@
   <customwidget>
    <class>QDVRWidget</class>
    <extends>QFrame</extends>
-   <header>QVideo.dvr.QDVRWidget</header>
+   <header>QVideo.dvr.qdvrwidget</header>
    <container>1</container>
    <slots>
     <signal>playing(bool)</signal>

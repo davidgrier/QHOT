@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- QHOT requires `QVideo>=4.32.0`, which reorganized its modules.  QHOT now
+  imports `QVideoScreen` from `QVideo.screens` and `save_image` from
+  `QVideo.lib.imagefile`, names the module `QVideo.dvr.qdvrwidget` in
+  `QHOT.ui`, and uses the lowercase module paths in the documentation.  The
+  tests pass with `DeprecationWarning` as an error.
+
 ## [2.5.0] — 2026-11-23
 
 An aid for adjusting the illumination.

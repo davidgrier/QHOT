@@ -3,7 +3,7 @@ from typing import Any
 
 from qtpy import QtCore, QtGui, QtWidgets
 
-from QVideo.lib import QVideoScreen
+from QVideo.screens import QVideoScreen
 from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
 
 

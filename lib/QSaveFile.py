@@ -13,7 +13,7 @@ import numpy.typing as npt
 import tomlkit
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import ImageItem
-from QVideo.lib.imageops import save_image
+from QVideo.lib.imagefile import save_image
 
 
 logger = logging.getLogger(__name__)
@@ -132,7 +132,7 @@ class QSaveFile(QtCore.QObject):
         image is on the screen.  A gray ``uint16`` image from a camera of
         more than 8 bits is saved with 16 bits, between the levels of the
         ``ImageItem`` that shows it (see
-        :func:`~QVideo.lib.imageops.save_image`).
+        :func:`~QVideo.lib.imagefile.save_image`).
 
         Parameters
         ----------

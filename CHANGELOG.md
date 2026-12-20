@@ -2,45 +2,67 @@
 
 ## [Unreleased]
 
+## [2.6.0] — 2026-12-20
+
+The program is organized as QVideo is: a module is named for its class, `Q`
+means a Qt object, and the hologram engine does not need Qt.  Two changes
+can break a script that reaches into QHOT; the classes that a program
+imports from the packages are not among them.
+
 ### Changed
+
+- **Breaking: `CGH` is `QCGH`**, and its module is
+  `QHOT.lib.holograms.qcgh`.  The class is a `QObject`, and `Q` means a Qt
+  object in QHOT as in QVideo.  The tasks keep their names, which are data
+  in queue files, and `tests/test_naming.py` checks the rule.
+
+- **Breaking: modules are named for their class, in lowercase.**
+  `QHOT.lib.traps.QTrap` is `QHOT.lib.traps.qtrap`, `QHOT.traps.QTweezer` is
+  `QHOT.traps.qtweezer`, `QHOT.tasks.AddTweezer` is `QHOT.tasks.addtweezer`,
+  and so on for the 42 modules that had a capital letter, as in QVideo.  The
+  classes keep their names, and `from QHOT.lib.traps import QTrap` and
+  `from QHOT.traps import QTweezer` are unchanged; only a script that
+  imports a module by its path needs the new name.  A module is no longer
+  the same name as its class, which ends the `mock.patch` workaround.
 
 - **The hologram engine needs no Qt.**  `Optics`, `Geometry`, the backends,
   `reference` and `TrapSpec` import and run without a Qt binding, so a script
   or a notebook can compute a hologram without a `QApplication`.  The
   structuring field of each kind of trap is a function in
   `QHOT.lib.traps.structure`, and `QTrap.structuringField` calls it (the
-  overrides of `QVortex` and `QRingTrap` are gone).  `QHOT.lib`,
-  `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when
-  they are asked for; the imports of the classes are unchanged.
+  overrides of `QVortex` and `QRingTrap` are gone; a new kind of trap with
+  a structure adds its function there).  `QHOT.lib`, `QHOT.lib.holograms`
+  and `QHOT.lib.traps` import their Qt classes when they are asked for.
+  `tests/test_engine.py` computes a hologram in an interpreter that cannot
+  import Qt.
+
+- **QHOT requires `QVideo>=4.32.0`**, which reorganized its modules.  QHOT
+  imports `QVideoScreen` from `QVideo.screens` and `save_image` from
+  `QVideo.lib.imagefile`, names the module `QVideo.dvr.qdvrwidget` in
+  `QHOT.ui`, and uses the lowercase module paths in the documentation.  The
+  tests pass with `DeprecationWarning` as an error.  (QHOT 2.5.0 does not
+  start with QVideo 4.32.0: its `QHOT.ui` names a module that moved.)
 
 - **The layout is written down, and the READMEs are true.**  `lib/` is the
   framework and `traps/` and `tasks/` are families of implementations, as
   `cameras/` and `filters/` are in QVideo (`CLAUDE.md`); `traps/README` and
   `tasks/README` said `QFab` and named methods that no longer exist, and now
-  say how to write a trap and a task.  Tests run on the `offscreen` platform
-  unless `QT_QPA_PLATFORM` says otherwise.
+  say how to write a trap and a task.
 
-- **Modules are named for their class, in lowercase.**  `QHOT.lib.traps.QTrap`
-  is `QHOT.lib.traps.qtrap`, `QHOT.traps.QTweezer` is `QHOT.traps.qtweezer`,
-  `QHOT.tasks.AddTweezer` is `QHOT.tasks.addtweezer`, and so on for the 42
-  modules that had a capital letter, as in QVideo.  The classes keep their
-  names, and `from QHOT.lib.traps import QTrap` and `from QHOT.traps import
-  QTweezer` are unchanged; only a script that imports a module by its path
-  needs the new name.  A module is no longer the same name as its class,
-  which ends the `mock.patch` workaround.
+- **Tests run on the `offscreen` platform** unless `QT_QPA_PLATFORM` says
+  otherwise (`tests/conftest.py`), so a local run opens no windows.
 
 - **Fewer jobs in the CI.**  A push runs four test legs (Python 3.11 with
   PyQt5, 3.12 with PyQt6 and numba, 3.14 with PyQt6, macOS 3.12) and a newer
   push cancels the run of an older one; the other combinations run weekly
-  (`experimental.yml`).  Only the numba leg measures coverage.  A stale
-  `.coveragerc` shadowed `[tool.coverage]` in `pyproject.toml`, so that
-  `fail_under` was 0 and `qhot.py` and `tasks/` were not measured; it is
-  removed, and the gate of 95 % is real (96.4 % now).
+  (`experimental.yml`).  Only the numba leg measures coverage.
 
-- **`CGH` is `QCGH`.**  The class is a `QObject`, and `Q` means a Qt object
-  in QHOT as in QVideo.  Its module is `QHOT.lib.holograms.QCGH`.  The
-  tasks keep their names, which are data in queue files, and
-  `tests/test_naming.py` checks the rule.
+### Fixed
+
+- **The coverage gate was not in force.**  A stale `.coveragerc` shadowed
+  `[tool.coverage]` in `pyproject.toml`, so that `fail_under` was 0 and
+  `qhot.py` and `tasks/` were not measured.  It is removed, and the gate of
+  95 % is real (96.4 % now).
 
 ## [2.5.1] — 2026-12-20
 

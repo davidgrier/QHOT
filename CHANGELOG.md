@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.5.1] — 2026-12-20
+
 ### Changed
 
 - QHOT requires `QVideo>=4.32.0`, which reorganized its modules.  QHOT now

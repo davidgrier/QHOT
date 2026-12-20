@@ -1,15 +1,8 @@
 '''An optical vortex: the trap with a helical phase.'''
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-import numpy as np
-
 from QHOT.lib.lettersymbol import letterSymbol
 from QHOT.lib.traps.QTrap import QTrap
-
-if TYPE_CHECKING:
-    from QHOT.lib.hottypes import Field
 
 
 class QVortex(QTrap):
@@ -64,26 +57,6 @@ class QVortex(QTrap):
     def ell(self, ell: int) -> None:
         self._ell = int(ell)
         self.structureChanged.emit()
-
-    @classmethod
-    def structuringField(cls, geometry, ell: int = 0, **params) -> Field:
-        r'''Return the helical phase of a vortex.
-
-        .. math:: S(x, y) = e^{i \ell \theta(x, y)}
-
-        Parameters
-        ----------
-        geometry : Geometry
-            The coordinates of the SLM plane; the angle ``theta`` is used.
-        ell : int
-            Topological charge.
-
-        Returns
-        -------
-        Field
-            Complex phase mask of shape ``geometry.shape``.
-        '''
-        return np.exp(1j * ell * geometry.theta)
 
 
 if __name__ == '__main__':  # pragma: no cover

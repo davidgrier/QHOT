@@ -1,10 +1,10 @@
 Holograms
 =========
 
-CGH
----
+QCGH
+----
 
-.. automodule:: QHOT.lib.holograms.CGH
+.. automodule:: QHOT.lib.holograms.QCGH
    :members:
 
 Optics

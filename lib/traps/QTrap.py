@@ -9,6 +9,7 @@ import numpy.typing as npt
 from qtpy import QtCore
 
 from QHOT.lib.hottypes import Field, Position
+from QHOT.lib.traps.structure import structuring_field
 from QHOT.lib.traps.trapspec import TrapSpec
 
 
@@ -203,13 +204,17 @@ class QTrap(QtCore.QObject):
         **params
             The parameters named in ``structureParams``.
 
+        The field is made by a function of
+        :mod:`~QHOT.lib.traps.structure`, which needs no Qt, so that the
+        hologram engine needs none.
+
         Returns
         -------
         Field or None
             A complex array of shape ``geometry.shape``, or ``None`` for
             a trap without structure, whose field is a plain focus.
         '''
-        return None
+        return structuring_field(cls.__name__, geometry, **params)
 
     def spec(self) -> TrapSpec:
         '''Return a snapshot of this trap as a plain value.'''

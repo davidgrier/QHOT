@@ -23,7 +23,7 @@ from QVideo.cameras import chooser
 
 from QHOT.lib import QSLM
 from QHOT.lib.QHOTScreen import QHOTScreen
-from QHOT.lib.holograms import CGH
+from QHOT.lib.holograms import QCGH
 from QHOT.lib.holograms import reference as ref
 from QHOT.lib.traps import QTrapGroup
 from QHOT.traps import QTweezer
@@ -68,7 +68,7 @@ class Window:
             key, cls.camera = chooser.open_camera()
             cls.tree = chooser.make_tree(key, cls.camera).start()   # as main()
             slm = QSLM()
-            cls.window = qhot.QHOT(cls.tree, slm=slm, cgh=CGH(shape=slm.shape))
+            cls.window = qhot.QHOT(cls.tree, slm=slm, cgh=QCGH(shape=slm.shape))
             cls.window.ready = QtTest.QSignalSpy(cls.window.cgh.hologramReady)
         wait_for(lambda: cls.window.videoScreen.image.image is not None)
 
@@ -329,7 +329,7 @@ def window_on(display):
         key, camera = chooser.open_camera()
         tree = chooser.make_tree(key, camera).start()
         slm = QSLM()
-        window = qhot.QHOT(tree, slm=slm, cgh=CGH(shape=slm.shape))
+        window = qhot.QHOT(tree, slm=slm, cgh=QCGH(shape=slm.shape))
         window.show()
         wait_for(lambda: window.videoScreen.image.image is not None)
         QtTest.QTest.qWait(700)

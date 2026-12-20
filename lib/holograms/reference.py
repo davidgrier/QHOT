@@ -57,7 +57,8 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from QHOT.lib.traps import QTrap, TrapSpec
+from QHOT.lib.traps.structure import structuring_field
+from QHOT.lib.traps.trapspec import TrapSpec
 from QHOT.lib.hottypes import Field, Hologram
 from .optics import Optics
 
@@ -98,8 +99,9 @@ def displacement(r, optics: Optics) -> Field:
 def structuringField(spec: TrapSpec, optics: Optics) -> Field | float:
     '''Return the structuring field of a trap that is not a group.
 
-    The class of the trap makes it from the geometry of the SLM plane
-    and the parameters in the spec.
+    The function of the kind of the trap makes it from the geometry of the
+    SLM plane and the parameters in the spec
+    (:func:`~QHOT.lib.traps.structure.structuring_field`).
 
     Parameters
     ----------
@@ -114,11 +116,9 @@ def structuringField(spec: TrapSpec, optics: Optics) -> Field | float:
         The structuring field :math:`S`, or 1 for a trap without
         structure.
     '''
-    import QHOT.traps  # noqa: F401 -- registers the trap classes
-    cls = QTrap._registry.get(spec.kind)
-    if cls is None:
-        raise KeyError(f'unknown trap kind {spec.kind!r}')
-    structure = cls.structuringField(optics.geometry, **spec.parameters())
+    structure = structuring_field(spec.kind,
+                                  optics.geometry,
+                                  **spec.parameters())
     return 1. if structure is None else structure
 
 

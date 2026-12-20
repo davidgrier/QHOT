@@ -5,7 +5,7 @@ import logging
 from qtpy import QtCore
 from pyqtgraph.parametertree import Parameter, ParameterTree
 
-from QHOT.lib.holograms.CGH import CGH
+from QHOT.lib.holograms.QCGH import QCGH
 from QHOT.lib.holograms.optics import Optics
 
 
@@ -41,9 +41,9 @@ class QCGHTree(ParameterTree):
         Names of all registered parameters.
     '''
 
-    def __init__(self, *args, cgh: CGH | None = None, **kwargs) -> None:
+    def __init__(self, *args, cgh: QCGH | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self._cgh: CGH | None = cgh
+        self._cgh: QCGH | None = cgh
         self._setupUi()
         self._connectSignals()
         self.updateTree()
@@ -114,12 +114,12 @@ class QCGHTree(ParameterTree):
         return parameters
 
     @property
-    def cgh(self) -> CGH | None:
+    def cgh(self) -> QCGH | None:
         '''The currently connected CGH instance.'''
         return self._cgh
 
     @cgh.setter
-    def cgh(self, cgh: CGH | None) -> None:
+    def cgh(self, cgh: QCGH | None) -> None:
         if cgh is self._cgh:
             return
         self._cgh = cgh

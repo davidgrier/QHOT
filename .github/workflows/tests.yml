@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: ["main"]
 
+# A push that follows another on the same branch makes the first obsolete.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Lint
@@ -69,7 +74,7 @@ jobs:
           python - <<'EOF'
           import QHOT
           assert 'site-packages' in QHOT.__file__, QHOT.__file__
-          from QHOT.lib.holograms import CGH, QCGHTree
+          from QHOT.lib.holograms import QCGH, QCGHTree
           from QHOT.lib.traps import QTrapOverlay
           from QHOT.lib import tasks as lib_tasks
           import QHOT.tasks, QHOT.traps
@@ -88,7 +93,7 @@ jobs:
           assert (Window.HELPDIR / 'index.html').is_file(), Window.HELPDIR
           from pyqtgraph.Qt import QtWidgets
           app = QtWidgets.QApplication([])
-          QCGHTree(cgh=CGH())
+          QCGHTree(cgh=QCGH())
           print('the installed package works:', QHOT.__file__)
           EOF
 
@@ -107,23 +112,20 @@ jobs:
       # combination for would lack the keys that it does not name.
       matrix:
         include:
-          - {os: ubuntu-latest, python-version: "3.11", binding: pyqt6,
-             extras: "", experimental: false}
+          # The oldest Python, with the other Qt binding.  The combinations
+          # that are not here run weekly (experimental.yml).
+          - {os: ubuntu-latest, python-version: "3.11", binding: pyqt5,
+             extras: "", experimental: false, coverage: false}
+          # One leg measures coverage (the gate is fail_under in
+          # pyproject.toml) and also tests the optional numba backend.
           - {os: ubuntu-latest, python-version: "3.12", binding: pyqt6,
-             extras: "", experimental: false}
-          - {os: ubuntu-latest, python-version: "3.12", binding: pyqt5,
-             extras: "", experimental: false}
-          # one leg also tests the optional numba backend
-          - {os: ubuntu-latest, python-version: "3.12", binding: pyqt6,
-             extras: ",numba", experimental: false}
-          # newer Pythons
-          - {os: ubuntu-latest, python-version: "3.13", binding: pyqt6,
-             extras: "", experimental: false}
+             extras: ",numba", experimental: false, coverage: true}
+          # the newest Python
           - {os: ubuntu-latest, python-version: "3.14", binding: pyqt6,
-             extras: "", experimental: false}
+             extras: "", experimental: false, coverage: false}
           # the platform that QHOT runs on
           - {os: macos-latest, python-version: "3.12", binding: pyqt6,
-             extras: "", experimental: false}
+             extras: "", experimental: false, coverage: false}
 
     steps:
       - uses: actions/checkout@v7
@@ -149,9 +151,15 @@ jobs:
         run: pip install -e ".[dev,${{ matrix.binding }}${{ matrix.extras }}]"
 
       - name: Run tests
-        run: python -m pytest --tb=short -q --cov=QHOT --cov-report=xml
+        if: ${{ !matrix.coverage }}
+        run: python -X faulthandler -m pytest --tb=short -q
+
+      - name: Run tests and measure coverage
+        if: ${{ matrix.coverage }}
+        run: python -X faulthandler -m pytest --tb=short -q --cov=QHOT --cov-report=xml
 
       - name: Upload coverage to Codecov
+        if: ${{ matrix.coverage }}
         uses: codecov/codecov-action@v7
         with:
           files: coverage.xml

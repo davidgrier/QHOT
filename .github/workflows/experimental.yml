@@ -1,0 +1,49 @@
+name: Experimental
+
+# The combinations that the Tests workflow leaves out of each push: the
+# Pythons between the oldest and the newest, and the other binding on the
+# newest.  Weekly, and on request.  A failure here is not a failure of a
+# push: look at what changed in Qt or in Python since the last green week.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} (${{ matrix.binding }})
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python-version: "3.11", binding: pyqt6}
+          - {python-version: "3.12", binding: pyqt6}
+          - {python-version: "3.13", binding: pyqt6}
+          - {python-version: "3.14", binding: pyqt5}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q \
+            libgl1 \
+            libegl1 \
+            libglib2.0-0 \
+            libxkbcommon0
+
+      - name: Install package and test dependencies
+        run: pip install -e ".[dev,${{ matrix.binding }}]"
+
+      - name: Run tests
+        run: python -X faulthandler -m pytest --tb=short -q

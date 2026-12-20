@@ -6,7 +6,8 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from QHOT.lib.traps import QTrap, TrapSpec
+from QHOT.lib.traps.structure import structuring_field
+from QHOT.lib.traps.trapspec import TrapSpec
 from QHOT.lib.hottypes import Hologram
 from QHOT.lib.holograms.optics import Optics
 
@@ -145,18 +146,15 @@ class Backend:
     def _structure(self, key: tuple, optics: Optics):
         '''Return the structuring field for ``(kind, params)``.
 
-        The class of the trap makes it, once, from the geometry and the
-        parameters.  ``None`` means that the trap has no structure.
+        The function of the kind of the trap makes it, once, from the
+        geometry and the parameters.  ``None`` means that the trap has no
+        structure.
         '''
         if key in self._structures:
             self._structures.move_to_end(key)
             return self._structures[key]
-        import QHOT.traps  # noqa: F401 -- registers the trap classes
         kind, params = key
-        cls = QTrap._registry.get(kind)
-        if cls is None:
-            raise KeyError(f'unknown trap kind {kind!r}')
-        field = cls.structuringField(optics.geometry, **dict(params))
+        field = structuring_field(kind, optics.geometry, **dict(params))
         value = None if field is None else self.upload(np.asarray(field))
         self._structures[key] = value
         while len(self._structures) > self.cache:

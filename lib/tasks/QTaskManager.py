@@ -12,7 +12,7 @@ from pyqtgraph import ImageItem
 from QVideo.dvr import QDVRWidget
 from QHOT.lib.QSaveFile import QSaveFile
 from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
-from QHOT.lib.holograms.CGH import CGH
+from QHOT.lib.holograms.QCGH import QCGH
 from QHOT.lib.tasks.QTask import QTask
 
 
@@ -83,7 +83,7 @@ class QTaskManager(QtCore.QObject):
     def __init__(self,
                  *,
                  overlay: QTrapOverlay,
-                 cgh: CGH,
+                 cgh: QCGH,
                  dvr: QDVRWidget,
                  save: QSaveFile,
                  image: ImageItem,

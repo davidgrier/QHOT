@@ -16,15 +16,15 @@ SCRIPT = textwrap.dedent('''
     sys.path.insert(0, {root!r})
     from qtpy import QtWidgets
     app = QtWidgets.QApplication([])
-    from QHOT.lib.holograms import CGH, NumpyBackend
+    from QHOT.lib.holograms import QCGH, NumpyBackend
     from QHOT.traps import QTweezer
 
-    cghs = [CGH(shape=(32, 32)) for _ in range(50)]     # never started
-    running = CGH(shape=(32, 32)).start()               # left running
-    stopped = CGH(shape=(32, 32)).start()
+    cghs = [QCGH(shape=(32, 32)) for _ in range(50)]     # never started
+    running = QCGH(shape=(32, 32)).start()               # left running
+    stopped = QCGH(shape=(32, 32)).start()
     stopped.compute((QTweezer(r=(5, 5, 0), phase=0.).spec(),))
     stopped.stop()
-    again = CGH(shape=(32, 32)).start()                 # restarted
+    again = QCGH(shape=(32, 32)).start()                 # restarted
     again.stop()
     again.start()
     again.compute((QTweezer(r=(5, 5, 0), phase=0.).spec(),))

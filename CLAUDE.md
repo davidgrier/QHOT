@@ -68,20 +68,20 @@ QHOT is a holographic optical trapping system. It uses a spatial light modulator
 qhot.py (QHOTWindow)
   ├── QHOTScreen      — live video display with interactive trap overlay
   ├── QSLM            — SLM display window (secondary screen, shows phase pattern)
-  ├── CGH             — calibration and hologram pipeline (computes in a QThread)
+  ├── QCGH            — calibration and hologram pipeline (computes in a QThread)
   ├── QCGHTree        — Qt parameter tree for CGH calibration
   ├── QSaveFile       — names and writes the files: images, JSON, TOML config
   ├── QDocument       — a file that is opened and saved, with messages: QJsonDocument (traps), QTomlDocument (queue: people write it by hand)
   └── QImageFile      — image and hologram files: save, save as
 ```
 
-**Signal flow:** a trap, or a group of traps, changes (`changed`, which a change of structure also emits) or the traps are added or removed → `QTrapOverlay.patternChanged`; or the calibration changes → `CGH.recalculate`. `CGH.follow(overlay)` notes that the hologram is stale, and a timer of the CGH (`CGH.INTERVAL`, independent of the video) calls `CGH.compute(overlay.pattern())` → the worker thread computes with a `Backend` → `CGH.hologramReady` → `QSLM.setData()` updates SLM display. `QHOT` only makes the connections.
+**Signal flow:** a trap, or a group of traps, changes (`changed`, which a change of structure also emits) or the traps are added or removed → `QTrapOverlay.patternChanged`; or the calibration changes → `QCGH.recalculate`. `QCGH.follow(overlay)` notes that the hologram is stale, and a timer of the CGH (`QCGH.INTERVAL`, independent of the video) calls `QCGH.compute(overlay.pattern())` → the worker thread computes with a `Backend` → `QCGH.hologramReady` → `QSLM.setData()` updates SLM display. `QHOT` only makes the connections.
 
 **Starting up:** `main()` reads the command line, shows the splash screen and starts QVideo's `QCameraOpener`, which opens the camera in a thread, while it makes the SLM and the hologram engine on the main thread. If either fails, `main()` stops the opener and exits with the message; otherwise it waits for the camera, builds the tree and the window, and sets `opener.camera = None` (the interface has it now).
 
-**Threading rule:** the compute thread must never touch anything the interface edits. `CGH.compute` captures two plain values at the request: the pattern (`QTrapOverlay.pattern()`, a tuple of immutable `TrapSpec`) and the calibration (`CGH.optics`, an immutable `Optics`). Anything a hologram depends on must therefore be in the `TrapSpec` or the `Optics`. There are no locks and no caches to invalidate: a hologram is computed from scratch, and the only thing kept between holograms is the structuring fields, keyed by value.
+**Threading rule:** the compute thread must never touch anything the interface edits. `QCGH.compute` captures two plain values at the request: the pattern (`QTrapOverlay.pattern()`, a tuple of immutable `TrapSpec`) and the calibration (`QCGH.optics`, an immutable `Optics`). Anything a hologram depends on must therefore be in the `TrapSpec` or the `Optics`. There are no locks and no caches to invalidate: a hologram is computed from scratch, and the only thing kept between holograms is the structuring fields, keyed by value.
 
-**The algorithm** is stated in `lib/holograms/reference.py` (slow, literal, float64). Backends are tested against it, so change the reference and its tests first, then make a backend agree. A trap's field is `amplitude * exp(i phase) * D(r) * S`, where `D` is the displacement and `S` the structuring field (`QTrap.structuringField(geometry, **params)`, a function of values, given only a `Geometry`). A group's structure is the superposition of its members', recursively. A plain group has no amplitude of its own; a composite (`QTrapGroup.composite = True`) does.
+**The algorithm** is stated in `lib/holograms/reference.py` (slow, literal, float64). Backends are tested against it, so change the reference and its tests first, then make a backend agree. A trap's field is `amplitude * exp(i phase) * D(r) * S`, where `D` is the displacement and `S` the structuring field (`structuring_field(kind, geometry, **params)` in `lib/traps/structure.py`, a function of values, given only a `Geometry`; `QTrap.structuringField` calls it, and a new kind of trap with a structure adds its function there). A group's structure is the superposition of its members', recursively. A plain group has no amplitude of its own; a composite (`QTrapGroup.composite = True`) does.
 
 **Trap hierarchy:**
 - `lib/traps/QTrap.py` — base class; all traps have a 3D position and phase profile
@@ -101,8 +101,10 @@ qhot.py (QHOTWindow)
 
 **Hardware decisions.**  The SLM is the second screen, always: it is hardware, and nothing needs to choose (with one screen it opens on the primary, `-s`).  There is no correction of the phase response of the SLM, because there is no way to calibrate it yet; add it when there is.
 
+**The engine needs no Qt.**  `Optics`, `Geometry`, the backends, `reference`, `TrapSpec`, `structure` and `hottypes` import without any Qt binding or pyqtgraph, so a script or a notebook computes a hologram with no `QApplication`; `tests/test_engine.py` checks it in an interpreter that cannot import Qt. Keep it so: nothing of the engine imports `qtpy`, a trap class, or a package `__init__` that does. For that, `QHOT.lib`, `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when they are asked for (`lib/lazy.py`): `from QHOT.lib.traps import QTrap` works as before, and a new class goes into the `names` of the package's `lazy(...)` call and its `TYPE_CHECKING` block. The package that `lazy` makes keeps the class, and not the module, under the name `QFoo`.
+
 **Hologram computation** (`lib/holograms/`):
-- `CGH.py` — calibration parameters (pixel pitch, wavelength, focal length, etc.) and the pipeline: `compute(pattern)`, `hologramReady`, `computeFailed`
+- `QCGH.py` — calibration parameters (pixel pitch, wavelength, focal length, etc.) and the pipeline: `compute(pattern)`, `hologramReady`, `computeFailed`
 - `optics.py` — the calibration as an immutable value (`Optics`); `Geometry` is all a trap is given
 - `reference.py` — the algorithm stated plainly; the standard for the backends
 - `backends/` — compute holograms from a pattern. `_base.py` is the shared algorithm (`Backend`); `_numpy.py` (CPU, always available), `_numba.py` (CPU, compiled kernels in parallel), `_torch.py` (Apple GPU, CUDA or CPU) and `_cupy.py` (NVIDIA GPU; tested only with a NumPy stand-in until tried on CUDA) each supply a few array operations and are tested against `reference.py`. numba, torch and cupy are optional: `backends/__init__.py` imports them only when a name is asked for, and their tests skip when the library is absent. Import the classes from the package (`from QHOT.lib.holograms.backends import NumbaBackend`), not from the private modules. Choose with `-t`, `-j`, `-n`, `-u`; the automatic choice is torch, then numba, then NumPy, and never cupy.
@@ -125,7 +127,7 @@ QHOT is a finished program, and the framework in `qhot.py` is not for users to t
 - Tests live in `tests/` and mirror the `lib/` and `traps/` structure
 - Qt widgets require a `QApplication` instance; tests use `QApplication.instance() or QApplication(sys.argv)`
 - Qt signals are tested with `QtTest.QSignalSpy`
-- CI runs headless with `QT_QPA_PLATFORM=offscreen` across Python 3.11–3.12
+- CI runs headless with `QT_QPA_PLATFORM=offscreen`. Each push runs Lint, Types, the wheel and four test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), 3.14 with PyQt6, and macOS 3.12; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6 and 3.14 with PyQt5 weekly. Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
 - Coverage config in `pyproject.toml` under `[tool.coverage.*]`; CI measures it, and a leg fails below `fail_under` (95; the legs without torch and numba reach 96)
 - Use `# pragma: no cover` for example/main blocks and GPU-only code paths
 - `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr]>=4.32.0`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied
@@ -164,6 +166,7 @@ Traps do not import the hologram pipeline: they are given a `Geometry`. `referen
 ## Naming conventions
 
 Names follow Qt for Qt and Python for the rest, as in QVideo:
+- **`Q` means a Qt object**, as in QVideo: a class that is a `QObject` (a widget, a thread, a trap, a document) has a leading `Q`, and a class of pure Python has none (`Optics`, `Geometry`, `TrapSpec`, `Gestures`, `Backend`). Two groups are exempt on purpose: the concrete tasks (`Delay`, `AddTweezer`, ...), whose names are the task types that people write by hand in queue files, and the undo commands, which are `QUndoCommand`s and not `QObject`s. `tests/test_naming.py` checks the rule.
 - A module that holds a Qt class is named after the class: `QFoo.py` holds `class QFoo` (and the traps and tasks, which are `QTrap` and `QTask` subclasses, keep the names of their classes). Do **not** rename these to snake_case.
 - Every other module has a short, lowercase name: `optics.py`, `trapspec.py`, `reference.py`, `lettersymbol.py`, `chooser.py`.
 - A family of implementations is a package of private modules, `_name.py`, whose package `__init__.py` exports the public classes: `backends/_numba.py` holds `NumbaBackend`, and you import it from `QHOT.lib.holograms.backends`. The underscore says "import from the package", and the class can have the name of its module's topic without shadowing it. A private module may still be imported by a test, to patch it.

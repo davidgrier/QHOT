@@ -112,7 +112,7 @@ class Optics:
 
     @classmethod
     def from_settings(cls, settings: dict) -> Optics:
-        '''Make the optics of a calibration, such as ``CGH.settings``.'''
+        '''Make the optics of a calibration, such as ``QCGH.settings``.'''
         names = {f.name for f in fields(cls)}
         return cls(**{k: v for k, v in settings.items() if k in names})
 

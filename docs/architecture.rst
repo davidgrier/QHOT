@@ -12,7 +12,7 @@ layers below it.
    │  QCGHTree        │  QHOTScreen  QSLMWidget        │  UI layer
    │                  │  QSaveFile   QSLM              │
    ├──────────────────┴───────────────────────────────┤
-   │  CGH  (calibration, thread)  Backend             │  computation layer
+   │  QCGH (calibration, thread)  Backend             │  computation layer
    ├──────────────────────────────────────────────────┤
    │  QTrap / QTrapGroup / QTrapOverlay               │  trap layer
    └──────────────────────────────────────────────────┘
@@ -113,10 +113,15 @@ structuring field of a group is the superposition of those of its members,
 recursively.  :mod:`QHOT.lib.holograms.reference` states this as plainly as
 possible, and every faster implementation is tested against it.
 
-A trap makes its own structuring field with
-:meth:`~QHOT.lib.traps.QTrap.QTrap.structuringField`, from a
+The structuring field of each kind of trap is a function in
+:mod:`QHOT.lib.traps.structure`, of a
 :class:`~QHOT.lib.holograms.optics.Geometry` (the coordinates of the SLM plane)
-and its own parameters, and nothing else.
+and the parameters of the trap, and nothing else;
+:meth:`~QHOT.lib.traps.QTrap.QTrap.structuringField` calls it.  The functions
+are in a module of their own because the engine (``Optics``, the backends,
+``reference``, ``TrapSpec``) needs no Qt: a script or a notebook computes a
+hologram without a ``QApplication``, and ``tests/test_engine.py`` checks that
+it imports with the Qt bindings made unavailable.
 
 :class:`~QHOT.lib.holograms.optics.Optics` is the calibration as an immutable
 value.  :class:`~QHOT.lib.holograms.backends.Backend` computes holograms from a
@@ -136,10 +141,10 @@ device.  ``CupyBackend`` does the same on an NVIDIA GPU.  The accelerators are
 optional: ``pip install "QHOT[torch]"`` or ``"QHOT[numba]"``.  By default
 QHOT uses PyTorch if it is installed, then numba, then NumPy.
 
-:class:`~QHOT.lib.holograms.CGH.CGH` holds the calibration (assigning an
+:class:`~QHOT.lib.holograms.QCGH.QCGH` holds the calibration (assigning an
 attribute emits ``recalculate``) and runs a worker thread with a backend.
-``CGH.compute(pattern)`` returns at once.  It captures the pattern and the
-current ``CGH.optics``, both plain values, so the worker never reads anything
+``QCGH.compute(pattern)`` returns at once.  It captures the pattern and the
+current ``QCGH.optics``, both plain values, so the worker never reads anything
 that the interface is editing.  One hologram is computed at a time and only the
 newest waiting request is kept.  The result arrives as ``hologramReady``.
 
@@ -155,7 +160,7 @@ coordinate system and forwards them for trap interaction.
 :class:`~QHOT.lib.holograms.QCGHTree.QCGHTree` is a
 ``pyqtgraph.ParameterTree`` widget that exposes every CGH calibration
 attribute as an editable spin box.  Writing to any parameter directly
-updates the corresponding ``CGH`` attribute.  The defaults are those of
+updates the corresponding ``QCGH`` attribute.  The defaults are those of
 :class:`~QHOT.lib.holograms.optics.Optics`, and what the calibration divides
 by (the wavelength, the magnification, the focal length, the pixel pitches,
 the scale) must be positive.
@@ -384,7 +389,7 @@ overlay without removing any traps.
   :class:`~QHOT.lib.traps.QTrapMenu.QTrapMenu`.
 * **Add Tweezer** (Ctrl+T / Cmd+T) — immediately adds a
   :class:`~QHOT.traps.QTweezer.QTweezer` at the optical axis
-  (``CGH.xc``, ``CGH.yc``).
+  (``QCGH.xc``, ``QCGH.yc``).
 * **Clear Traps** (Ctrl+Backspace / Cmd+Backspace) — removes all traps
   and clears the undo stack.
 
@@ -460,10 +465,10 @@ existing File and Tasks actions:
    a group changes (a subgroup reports through the group above it), or
    traps are added or removed: the overlay emits ``patternChanged``.  Or
    the calibration changes: the CGH emits ``recalculate``.
-2. The CGH follows the overlay (:meth:`~QHOT.lib.holograms.CGH.CGH.follow`):
+2. The CGH follows the overlay (:meth:`~QHOT.lib.holograms.QCGH.QCGH.follow`):
    it notes that the hologram is out of date, and a timer of its own
-   (:attr:`~QHOT.lib.holograms.CGH.CGH.INTERVAL`, 15 ms), independent of
-   the video, calls ``CGH.compute(overlay.pattern())`` if something
+   (:attr:`~QHOT.lib.holograms.QCGH.QCGH.INTERVAL`, 15 ms), independent of
+   the video, calls ``QCGH.compute(overlay.pattern())`` if something
    changed.  The hologram therefore keeps up with the traps however
    slowly the camera delivers frames.
 3. The worker thread computes the hologram with the backend.

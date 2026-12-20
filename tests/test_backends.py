@@ -191,13 +191,15 @@ class TestStructuresAreKeptByValue(unittest.TestCase):
 
     def calls(self, traps, o=None):
         '''Count how often a vortex is asked for its structuring field.'''
+        base = importlib.import_module('QHOT.lib.holograms.backends._base')
         with patch.object(
-            QVortex,
-            'structuringField',
-            wraps=QVortex.structuringField,
+            base,
+            'structuring_field',
+            wraps=base.structuring_field,
         ) as made:
             self.backend.hologram(specs(traps), o or self.o)
-        return made.call_count
+        return sum(1 for call in made.call_args_list
+                   if call.args[0] == 'QVortex')
 
     def vortices(self, *ells):
         return [QVortex(r=(10 + 8 * n, 12 + 3 * n, 0), ell=ell, phase=0.1)

@@ -20,7 +20,7 @@ from QVideo.lib import QCamera, QCameraOpener, QCameraTree, QFilterRack
 from QVideo.widgets import QUniformityWidget
 from QHOT.lib import (QSLM, QSLMWidget, QSaveFile, build_parser, choose_cgh,
                       choose_slm, configure_logging)
-from QHOT.lib.holograms import CGH
+from QHOT.lib.holograms import QCGH
 from QHOT.lib.holograms.QCGHTree import QCGHTree
 from QHOT.lib.QHOTScreen import QHOTScreen
 from QHOT.lib.QImageFile import QImageFile
@@ -113,7 +113,7 @@ class QHOT(QtWidgets.QMainWindow):
                  cameraTree: QCameraTree,
                  *args,
                  slm: QSLM,
-                 cgh: CGH,
+                 cgh: QCGH,
                  **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.cameraTree = cameraTree

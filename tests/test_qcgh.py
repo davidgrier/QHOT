@@ -11,8 +11,8 @@ from qtpy import QtCore, QtGui, QtTest, QtWidgets
 
 from QHOT.lib.holograms import NumpyBackend, Optics
 from QHOT.lib.holograms import reference as ref
-from QHOT.lib.holograms.CGH import CGH
-_cgh_mod = _importlib.import_module('QHOT.lib.holograms.CGH')
+from QHOT.lib.holograms.QCGH import QCGH
+_cgh_mod = _importlib.import_module('QHOT.lib.holograms.QCGH')
 
 try:
     from patterns import SHAPE, levels, optics, tweezer
@@ -27,88 +27,88 @@ class TestInit(unittest.TestCase):
     def test_the_calibration_is_the_fields_of_optics(self):
         from dataclasses import fields
         from QHOT.lib.holograms.optics import Optics
-        self.assertEqual(CGH._fields,
+        self.assertEqual(QCGH._fields,
                          tuple(field.name for field in fields(Optics)))
 
     def test_the_defaults_are_those_of_optics(self):
         from QHOT.lib.holograms.optics import Optics
-        self.assertEqual(CGH().settings, Optics().settings)
+        self.assertEqual(QCGH().settings, Optics().settings)
 
     def test_a_name_that_is_not_in_the_calibration_is_refused(self):
         with self.assertRaises(TypeError):
-            CGH(wavelenth=0.532)
+            QCGH(wavelenth=0.532)
 
     def test_every_calibration_field_is_set(self):
-        cgh = CGH(wavelength=0.532, xc=7.)
+        cgh = QCGH(wavelength=0.532, xc=7.)
         self.assertEqual(cgh.wavelength, 0.532)
         self.assertEqual(cgh.xc, 7.)
-        for name in CGH._fields:
+        for name in QCGH._fields:
             self.assertIn(name, vars(cgh))
 
     def test_default_shape(self):
-        self.assertEqual(CGH().shape, (512, 512))
+        self.assertEqual(QCGH().shape, (512, 512))
 
     def test_default_wavelength(self):
-        self.assertAlmostEqual(CGH().wavelength, 1.064)
+        self.assertAlmostEqual(QCGH().wavelength, 1.064)
 
     def test_default_n_m(self):
-        self.assertAlmostEqual(CGH().n_m, 1.340)
+        self.assertAlmostEqual(QCGH().n_m, 1.340)
 
     def test_default_magnification(self):
-        self.assertAlmostEqual(CGH().magnification, 100.)
+        self.assertAlmostEqual(QCGH().magnification, 100.)
 
     def test_default_focallength(self):
-        self.assertAlmostEqual(CGH().focallength, 200.)
+        self.assertAlmostEqual(QCGH().focallength, 200.)
 
     def test_default_camerapitch(self):
-        self.assertAlmostEqual(CGH().camerapitch, 4.8)
+        self.assertAlmostEqual(QCGH().camerapitch, 4.8)
 
     def test_default_slmpitch(self):
-        self.assertAlmostEqual(CGH().slmpitch, 8.)
+        self.assertAlmostEqual(QCGH().slmpitch, 8.)
 
     def test_default_scale(self):
-        self.assertAlmostEqual(CGH().scale, 3.)
+        self.assertAlmostEqual(QCGH().scale, 3.)
 
     def test_default_splay(self):
-        self.assertAlmostEqual(CGH().splay, 0.01)
+        self.assertAlmostEqual(QCGH().splay, 0.01)
 
     def test_default_xs(self):
-        self.assertAlmostEqual(CGH().xs, 0.)
+        self.assertAlmostEqual(QCGH().xs, 0.)
 
     def test_default_ys(self):
-        self.assertAlmostEqual(CGH().ys, 0.)
+        self.assertAlmostEqual(QCGH().ys, 0.)
 
     def test_default_phis(self):
-        self.assertAlmostEqual(CGH().phis, 8.)
+        self.assertAlmostEqual(QCGH().phis, 8.)
 
     def test_default_xc(self):
-        self.assertAlmostEqual(CGH().xc, 320.)
+        self.assertAlmostEqual(QCGH().xc, 320.)
 
     def test_default_yc(self):
-        self.assertAlmostEqual(CGH().yc, 240.)
+        self.assertAlmostEqual(QCGH().yc, 240.)
 
     def test_default_zc(self):
-        self.assertAlmostEqual(CGH().zc, 0.)
+        self.assertAlmostEqual(QCGH().zc, 0.)
 
     def test_default_thetac(self):
-        self.assertAlmostEqual(CGH().thetac, 0.)
+        self.assertAlmostEqual(QCGH().thetac, 0.)
 
     def test_custom_shape(self):
-        self.assertEqual(CGH(shape=(256, 256)).shape, (256, 256))
+        self.assertEqual(QCGH(shape=(256, 256)).shape, (256, 256))
 
     def test_custom_wavelength(self):
-        self.assertAlmostEqual(CGH(wavelength=0.532).wavelength, 0.532)
+        self.assertAlmostEqual(QCGH(wavelength=0.532).wavelength, 0.532)
 
     def test_custom_xc(self):
-        self.assertAlmostEqual(CGH(xc=100.).xc, 100.)
+        self.assertAlmostEqual(QCGH(xc=100.).xc, 100.)
 
     def test_no_parent_by_default(self):
-        self.assertIsNone(CGH().parent())
+        self.assertIsNone(QCGH().parent())
 
     def test_building_it_emits_nothing(self):
         changes = []
 
-        class Probe(CGH):
+        class Probe(QCGH):
             def _changed(self):
                 changes.append(1)
                 super()._changed()
@@ -117,22 +117,22 @@ class TestInit(unittest.TestCase):
         self.assertEqual(changes, [])
 
     def test_a_calibration_only_cgh_owns_no_thread(self):
-        cgh = CGH()
+        cgh = QCGH()
         self.assertIsNone(cgh._thread)
         self.assertIsNone(cgh._worker)
 
     def test_default_backend_is_numpy(self):
-        self.assertIsInstance(CGH().backend, NumpyBackend)
+        self.assertIsInstance(QCGH().backend, NumpyBackend)
 
     def test_given_backend_is_used(self):
         backend = NumpyBackend()
-        self.assertIs(CGH(backend=backend).backend, backend)
+        self.assertIs(QCGH(backend=backend).backend, backend)
 
 
 class TestSetattr(unittest.TestCase):
 
     def setUp(self):
-        self.cgh = CGH()
+        self.cgh = QCGH()
         self.spy = QtTest.QSignalSpy(self.cgh.recalculate)
 
     def test_xc_emits_recalculate(self):
@@ -175,7 +175,7 @@ class TestSetattr(unittest.TestCase):
 class TestProperties(unittest.TestCase):
 
     def setUp(self):
-        self.cgh = CGH()
+        self.cgh = QCGH()
         self.props = self.cgh.properties
 
     def test_returns_list(self):
@@ -185,23 +185,23 @@ class TestProperties(unittest.TestCase):
         self.assertIn('shape', self.props)
 
     def test_contains_all_calibration_attrs(self):
-        for name in CGH._fields:
+        for name in QCGH._fields:
             self.assertIn(name, self.props)
 
     def test_length(self):
-        self.assertEqual(len(self.props), len(CGH._fields))
+        self.assertEqual(len(self.props), len(QCGH._fields))
 
 
 class TestSettings(unittest.TestCase):
 
     def setUp(self):
-        self.cgh = CGH()
+        self.cgh = QCGH()
 
     def test_returns_dict(self):
         self.assertIsInstance(self.cgh.settings, dict)
 
     def test_keys_match_fields(self):
-        self.assertEqual(set(self.cgh.settings.keys()), set(CGH._fields))
+        self.assertEqual(set(self.cgh.settings.keys()), set(QCGH._fields))
 
     def test_values_match_attrs(self):
         for key, value in self.cgh.settings.items():
@@ -228,7 +228,7 @@ class TestSettings(unittest.TestCase):
 
     def test_setter_unknown_key_does_not_raise(self):
         try:
-            with self.assertLogs('QHOT.lib.holograms.CGH', level='WARNING'):
+            with self.assertLogs('QHOT.lib.holograms.QCGH', level='WARNING'):
                 self.cgh.settings = {'nonexistent': 42}
         except Exception as e:
             self.fail(f'settings setter raised unexpectedly: {e}')
@@ -242,7 +242,7 @@ class TestSettings(unittest.TestCase):
 class TestDerivedProperties(unittest.TestCase):
 
     def setUp(self):
-        self.cgh = CGH(shape=(480, 640))
+        self.cgh = QCGH(shape=(480, 640))
 
     def test_height(self):
         self.assertEqual(self.cgh.height, 480)
@@ -251,22 +251,22 @@ class TestDerivedProperties(unittest.TestCase):
         self.assertEqual(self.cgh.width, 640)
 
     def test_wavenumber(self):
-        cgh = CGH(wavelength=1.0, n_m=1.0)
+        cgh = QCGH(wavelength=1.0, n_m=1.0)
         self.assertAlmostEqual(cgh.wavenumber, 2.*np.pi)
 
     def test_wavenumber_scales_with_n_m(self):
-        cgh1 = CGH(n_m=1.0)
-        cgh2 = CGH(n_m=2.0)
+        cgh1 = QCGH(n_m=1.0)
+        cgh2 = QCGH(n_m=2.0)
         self.assertAlmostEqual(cgh2.wavenumber, 2.*cgh1.wavenumber)
 
     def test_qprp_positive(self):
-        self.assertGreater(CGH().qprp, 0.)
+        self.assertGreater(QCGH().qprp, 0.)
 
     def test_qpar_positive(self):
-        self.assertGreater(CGH().qpar, 0.)
+        self.assertGreater(QCGH().qpar, 0.)
 
     def test_qpar_less_than_qprp(self):
-        cgh = CGH()
+        cgh = QCGH()
         self.assertLess(cgh.qpar, cgh.qprp)
 
     def test_follow_the_calibration(self):
@@ -278,12 +278,12 @@ class TestDerivedProperties(unittest.TestCase):
 class TestOptics(unittest.TestCase):
 
     def test_is_the_optics_of_the_calibration(self):
-        cgh = CGH(thetac=12., xc=33.)
+        cgh = QCGH(thetac=12., xc=33.)
         self.assertIsInstance(cgh.optics, Optics)
         self.assertEqual(cgh.optics.settings, cgh.settings)
 
     def test_is_the_same_value_until_the_calibration_changes(self):
-        cgh = CGH()
+        cgh = QCGH()
         first = cgh.optics
         self.assertIs(cgh.optics, first)
         cgh.xc = 99.
@@ -291,7 +291,7 @@ class TestOptics(unittest.TestCase):
         self.assertEqual(cgh.optics.xc, 99.)
 
     def test_a_taken_snapshot_does_not_change(self):
-        cgh = CGH(xc=10.)
+        cgh = QCGH(xc=10.)
         snapshot = cgh.optics
         cgh.xc = 20.
         cgh.settings = {'wavelength': 0.5}
@@ -340,7 +340,7 @@ def wait_for(spy, count, timeout=5000):
 class PipelineCase(unittest.TestCase):
 
     def make(self, backend=None, **kwargs):
-        cgh = CGH(**{**dict(shape=SHAPE, xc=32., yc=24.), **kwargs},
+        cgh = QCGH(**{**dict(shape=SHAPE, xc=32., yc=24.), **kwargs},
                   backend=backend)
         self.addCleanup(cgh.stop)
         self.ready = QtTest.QSignalSpy(cgh.hologramReady)
@@ -418,7 +418,7 @@ class TestPipeline(PipelineCase):
         self.assertEqual(len(spy), 1)
 
     def test_stop_does_not_raise_without_start(self):
-        CGH().stop()
+        QCGH().stop()
 
 
 class TestLatestWins(PipelineCase):
@@ -629,7 +629,7 @@ class TestFollow(PipelineCase):
         self.assertEqual(len(self.ready), 0)
 
     def test_the_default_interval(self):
-        self.assertEqual(CGH.INTERVAL, 15)
+        self.assertEqual(QCGH.INTERVAL, 15)
 
 
 class TestShutdown(unittest.TestCase):
@@ -642,7 +642,7 @@ class TestShutdown(unittest.TestCase):
     '''
 
     def started(self):
-        return CGH(shape=SHAPE, xc=32., yc=24.).start()
+        return QCGH(shape=SHAPE, xc=32., yc=24.).start()
 
     def test_the_finalizer_stops_the_thread(self):
         cgh = self.started()

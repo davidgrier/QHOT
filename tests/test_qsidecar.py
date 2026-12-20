@@ -10,7 +10,7 @@ from qtpy import QtTest, QtWidgets
 
 from QHOT.lib import QSaveFile
 from QHOT.lib.QSidecar import FORMAT, QSidecar, plain
-from QHOT.lib.holograms import CGH
+from QHOT.lib.holograms import QCGH
 from QHOT.lib.tasks.recording import startRecording
 from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
 from QHOT.traps import QTrapArray, QTweezer
@@ -59,7 +59,7 @@ class SidecarCase(RealDVRCase):
         with patch.object(Path, 'home', return_value=Path(home.name)):
             self.files = QSaveFile(QtWidgets.QMainWindow())
         self.tree = FakeTree()
-        self.cgh = CGH(shape=(48, 64), wavelength=0.633)
+        self.cgh = QCGH(shape=(48, 64), wavelength=0.633)
         self.overlay = QTrapOverlay()
         self.overlay.addTrap(QTweezer(r=(10., 20., 5.), phase=0.))
         self.sidecar = QSidecar(self.dvr,

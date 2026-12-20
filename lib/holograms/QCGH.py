@@ -25,7 +25,7 @@ def _stopThread(thread: QtCore.QThread) -> None:
     thread.wait()
 
 
-class CGH(QtCore.QObject):
+class QCGH(QtCore.QObject):
 
     '''The pipeline that computes holograms of optical traps.
 
@@ -223,7 +223,7 @@ class CGH(QtCore.QObject):
     # Computing holograms
 
     @QtCore.Slot()
-    def start(self) -> CGH:
+    def start(self) -> QCGH:
         '''Start the thread that computes holograms and return self.
 
         Requests made before it starts are computed when it does.
@@ -261,7 +261,7 @@ class CGH(QtCore.QObject):
 
     def follow(self,
                source: PatternSource,
-               interval: int = INTERVAL) -> CGH:
+               interval: int = INTERVAL) -> QCGH:
         '''Keep the hologram of a source of patterns up to date.
 
         While the pipeline runs, a hologram of ``source.pattern()`` is

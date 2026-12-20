@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 from qtpy import QtWidgets
-from QHOT.lib.holograms.CGH import CGH
+from QHOT.lib.holograms.QCGH import QCGH
 from QHOT.lib.holograms.QCGHTree import QCGHTree
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -21,7 +21,7 @@ class TestInit(unittest.TestCase):
         self.assertIsNone(widget.cgh)
 
     def test_with_cgh(self):
-        cgh = CGH()
+        cgh = QCGH()
         widget = QCGHTree(cgh=cgh)
         self.assertIs(widget.cgh, cgh)
 
@@ -117,25 +117,25 @@ class TestCghProperty(unittest.TestCase):
         self.assertIsNone(widget.cgh)
 
     def test_getter_returns_set_cgh(self):
-        cgh = CGH()
+        cgh = QCGH()
         widget = QCGHTree(cgh=cgh)
         self.assertIs(widget.cgh, cgh)
 
     def test_setter_calls_update_tree(self):
         widget = QCGHTree()
         with patch.object(widget, 'updateTree') as mock_update:
-            widget.cgh = CGH()
+            widget.cgh = QCGH()
             mock_update.assert_called_once()
 
     def test_setter_same_object_does_not_update(self):
-        cgh = CGH()
+        cgh = QCGH()
         widget = QCGHTree(cgh=cgh)
         with patch.object(widget, 'updateTree') as mock_update:
             widget.cgh = cgh
             mock_update.assert_not_called()
 
     def test_setter_none_clears_cgh(self):
-        widget = QCGHTree(cgh=CGH())
+        widget = QCGHTree(cgh=QCGH())
         widget.cgh = None
         self.assertIsNone(widget.cgh)
 
@@ -143,7 +143,7 @@ class TestCghProperty(unittest.TestCase):
 class TestUpdateCGH(unittest.TestCase):
 
     def setUp(self):
-        self.cgh = CGH()
+        self.cgh = QCGH()
         self.widget = QCGHTree(cgh=self.cgh)
 
     def _make_change(self, name, value, change='value'):
@@ -177,7 +177,7 @@ class TestUpdateCGH(unittest.TestCase):
 class TestUpdateTree(unittest.TestCase):
 
     def test_populates_from_cgh(self):
-        cgh = CGH(wavelength=0.532)
+        cgh = QCGH(wavelength=0.532)
         widget = QCGHTree(cgh=cgh)
         self.assertAlmostEqual(widget.get('wavelength'), 0.532, places=4)
 
@@ -189,7 +189,7 @@ class TestUpdateTree(unittest.TestCase):
             self.fail(f'updateTree raised unexpectedly: {e}')
 
     def test_reflects_cgh_change_on_reconnect(self):
-        cgh = CGH(wavelength=0.532)
+        cgh = QCGH(wavelength=0.532)
         widget = QCGHTree()
         widget.cgh = cgh
         self.assertAlmostEqual(widget.get('wavelength'), 0.532, places=4)

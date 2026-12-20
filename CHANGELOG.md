@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The hologram engine needs no Qt.**  `Optics`, `Geometry`, the backends,
+  `reference` and `TrapSpec` import and run without a Qt binding, so a script
+  or a notebook can compute a hologram without a `QApplication`.  The
+  structuring field of each kind of trap is a function in
+  `QHOT.lib.traps.structure`, and `QTrap.structuringField` calls it (the
+  overrides of `QVortex` and `QRingTrap` are gone).  `QHOT.lib`,
+  `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when
+  they are asked for; the imports of the classes are unchanged.
+
+- **Fewer jobs in the CI.**  A push runs four test legs (Python 3.11 with
+  PyQt5, 3.12 with PyQt6 and numba, 3.14 with PyQt6, macOS 3.12) and a newer
+  push cancels the run of an older one; the other combinations run weekly
+  (`experimental.yml`).  Only the numba leg measures coverage.  A stale
+  `.coveragerc` shadowed `[tool.coverage]` in `pyproject.toml`, so that
+  `fail_under` was 0 and `qhot.py` and `tasks/` were not measured; it is
+  removed, and the gate of 95 % is real (96.4 % now).
+
+- **`CGH` is `QCGH`.**  The class is a `QObject`, and `Q` means a Qt object
+  in QHOT as in QVideo.  Its module is `QHOT.lib.holograms.QCGH`.  The
+  tasks keep their names, which are data in queue files, and
+  `tests/test_naming.py` checks the rule.
+
 ## [2.5.1] — 2026-12-20
 
 ### Changed

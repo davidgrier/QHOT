@@ -31,7 +31,7 @@ class PatternSource(Protocol):
     '''Something that has a pattern of traps, and says when it changes.
 
     A :class:`~QHOT.lib.traps.QTrapOverlay.QTrapOverlay` is one.  A
-    :class:`~QHOT.lib.holograms.CGH.CGH` follows it.
+    :class:`~QHOT.lib.holograms.QCGH.QCGH` follows it.
     '''
 
     #: Emitted, with no arguments, when the pattern changes.  It is a Qt

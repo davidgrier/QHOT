@@ -1,16 +1,8 @@
 '''A ring of light: the trap with a Bessel profile and a helical phase.'''
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-import numpy as np
-from scipy.special import jv
-
 from QHOT.lib.lettersymbol import letterSymbol
 from QHOT.lib.traps.QTrap import QTrap
-
-if TYPE_CHECKING:
-    from QHOT.lib.hottypes import Field
 
 
 class QRingTrap(QTrap):
@@ -86,38 +78,6 @@ class QRingTrap(QTrap):
     def ell(self, ell: float) -> None:
         self._ell = float(ell)
         self.structureChanged.emit()
-
-    @classmethod
-    def structuringField(cls,
-                         geometry,
-                         ell: float = 0.,
-                         radius: float = 0.,
-                         **params) -> Field:
-        r'''Return the Bessel profile and helical phase of a ring.
-
-        .. math::
-
-            S(x, y) = J_\ell(R\, q_r(x, y)) \, e^{i \ell \theta(x, y)}
-
-        with the radius :math:`R` of the ring.
-
-        Parameters
-        ----------
-        geometry : Geometry
-            The coordinates of the SLM plane; ``qr`` and ``theta`` are
-            used.
-        ell : float
-            Topological charge.
-        radius : float
-            Radius of the ring [pixels].
-
-        Returns
-        -------
-        Field
-            Complex structure mask of shape ``geometry.shape``.
-        '''
-        return (jv(ell, radius * geometry.qr)
-                * np.exp(1j * ell * geometry.theta))
 
 
 if __name__ == '__main__':  # pragma: no cover

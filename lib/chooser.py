@@ -27,7 +27,7 @@ from argparse import SUPPRESS, ArgumentParser
 from typing import NamedTuple
 
 from QHOT import __version__
-from QHOT.lib.holograms import Backend, CGH, NumpyBackend
+from QHOT.lib.holograms import Backend, QCGH, NumpyBackend
 from QHOT.lib.QSLM import QSLM
 
 __all__ = ('build_parser cgh_parser choose_backend choose_cgh '
@@ -277,7 +277,7 @@ def choose_backend(parser: ArgumentParser | None = None) -> Backend:
 
 
 def choose_cgh(parser: ArgumentParser | None = None,
-               **kwargs) -> CGH:
+               **kwargs) -> QCGH:
     '''Return a CGH pipeline on the backend chosen by the command line.
 
     Parameters
@@ -293,7 +293,7 @@ def choose_cgh(parser: ArgumentParser | None = None,
     CGH
         An initialized CGH pipeline.  Call ``start()`` to run it.
     '''
-    return CGH(backend=choose_backend(parser), **kwargs)
+    return QCGH(backend=choose_backend(parser), **kwargs)
 
 
 def choose_slm(parser: ArgumentParser | None = None) -> QSLM:

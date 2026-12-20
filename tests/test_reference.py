@@ -10,7 +10,7 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets
 
-from QHOT.lib.holograms import CGH, Geometry, Optics
+from QHOT.lib.holograms import QCGH, Geometry, Optics
 from QHOT.lib.holograms import reference as ref
 from QHOT.lib.traps import QTrap, QTrapGroup, TrapSpec
 from QHOT.traps import QRingTrap, QTweezer, QVortex
@@ -41,7 +41,7 @@ class TestOptics(unittest.TestCase):
                          o.settings)
 
     def test_agrees_with_cgh_settings(self):
-        cgh = CGH(shape=SHAPE, thetac=7.)
+        cgh = QCGH(shape=SHAPE, thetac=7.)
         self.assertEqual(Optics.from_settings(cgh.settings).settings,
                          cgh.settings)
 

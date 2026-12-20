@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from QVideo.dvr import QDVRWidget
     from QVideo.lib import QCameraTree
     from QHOT.lib.QSaveFile import QSaveFile
-    from QHOT.lib.holograms import CGH
+    from QHOT.lib.holograms import QCGH
     from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
 
 
@@ -105,7 +105,7 @@ class QSidecar(QtCore.QObject):
     def __init__(self,
                  dvr: QDVRWidget,
                  tree: QCameraTree,
-                 cgh: CGH,
+                 cgh: QCGH,
                  overlay: QTrapOverlay,
                  files: QSaveFile,
                  parent: QtCore.QObject | None = None) -> None:

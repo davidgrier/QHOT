@@ -16,7 +16,7 @@ from QHOT.lib.chooser import (build_parser, cgh_parser, choose_backend,
                                choose_cgh, choose_slm, configure_logging,
                                _CGH_BACKENDS)
 from QHOT.lib.holograms import Backend, NumpyBackend
-from QHOT.lib.holograms.CGH import CGH
+from QHOT.lib.holograms.QCGH import QCGH
 from QHOT.lib.QSLM import QSLM
 _chooser_mod = _importlib.import_module('QHOT.lib.chooser')
 
@@ -101,7 +101,7 @@ class TestChooseCghAutoDetect(unittest.TestCase):
 
     def test_returns_cgh_instance(self):
         result = choose_cgh()
-        self.assertIsInstance(result, CGH)
+        self.assertIsInstance(result, QCGH)
 
     def test_auto_selects_torch_when_available(self):
         fake_backend = MagicMock(spec=Backend)
@@ -145,7 +145,7 @@ class TestChooseCghAutoDetect(unittest.TestCase):
         with patch.object(_chooser_mod, 'importlib') as mock_importlib:
             mock_importlib.import_module.side_effect = ImportError('none')
             result = choose_cgh()
-        self.assertEqual(type(result), CGH)
+        self.assertEqual(type(result), QCGH)
         self.assertIsInstance(result.backend, NumpyBackend)
 
     def test_choose_cgh_uses_the_chosen_backend(self):
@@ -175,7 +175,7 @@ class TestChooseCghExplicit(unittest.TestCase):
         return parser, parser.parse_known_args([flag])
 
     def test_explicit_torch_flag_uses_torch(self):
-        fake_cgh = MagicMock(spec=CGH)
+        fake_cgh = MagicMock(spec=QCGH)
         fake_cls = MagicMock(return_value=fake_cgh)
         fake_mod = MagicMock()
         fake_mod.TorchCGH = fake_cls
@@ -185,7 +185,7 @@ class TestChooseCghExplicit(unittest.TestCase):
             result = choose_cgh(parser)
         # Without actually passing -t on the command line in the test
         # process we verify the flag plumbing via parse_known_args.
-        self.assertIsInstance(result, CGH)
+        self.assertIsInstance(result, QCGH)
 
     def test_explicit_flag_falls_back_on_failure(self):
         # Simulate -t requested but torch not available.
@@ -195,7 +195,7 @@ class TestChooseCghExplicit(unittest.TestCase):
             # parse_known_args sees no real argv flags here, so no
             # explicit selection — just confirm fallback to CGH.
             result = choose_cgh(parser)
-        self.assertEqual(type(result), CGH)
+        self.assertEqual(type(result), QCGH)
 
     def test_warning_logged_on_explicit_failure(self):
         parser = cgh_parser()

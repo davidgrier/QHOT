@@ -1,0 +1,140 @@
+r'''The structuring fields of the traps, as functions of values.
+
+A trap focuses light to a point, and its structuring field :math:`S` shapes
+the focus: a helical phase makes a vortex, a Bessel profile makes a ring.
+The field depends on the plane of the SLM and on the parameters of the
+trap, and not on where the trap is, so it is made once and used wherever
+the trap goes.
+
+The fields are here, and not in the classes of the traps, because a trap is
+a Qt object and a hologram needs no Qt: the hologram engine
+(:mod:`~QHOT.lib.holograms.reference`, the backends, ``Optics`` and
+``TrapSpec``) runs in a script or a notebook without a ``QApplication``.
+A :class:`~QHOT.lib.traps.QTrap.QTrap` asks for its field with
+:meth:`~QHOT.lib.traps.QTrap.QTrap.structuringField`, which calls
+:func:`structuring_field` with the name of its class, the ``kind`` of its
+:class:`~QHOT.lib.traps.trapspec.TrapSpec`.
+
+A new kind of trap with a structure adds its field here, with
+:func:`structure`.
+'''
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+import numpy as np
+from scipy.special import jv
+
+from QHOT.lib.hottypes import Field
+
+if TYPE_CHECKING:
+    from QHOT.lib.holograms.optics import Geometry
+
+
+__all__ = 'structure structuring_field vortex ring'.split()
+
+#: The field of each kind of trap that is not a group.  ``None`` is a plain
+#: focus, a trap without structure.
+_FIELDS: dict[str, Callable[..., Field] | None] = {'QTweezer': None}
+
+
+def structure(kind: str) -> Callable:
+    '''Register the function that makes the structuring field of a kind.
+
+    Parameters
+    ----------
+    kind : str
+        Name of the class of the trap.
+
+    Returns
+    -------
+    Callable
+        A decorator for ``function(geometry, **params)``.
+    '''
+    def register(function: Callable[..., Field]) -> Callable[..., Field]:
+        _FIELDS[kind] = function
+        return function
+    return register
+
+
+def structuring_field(kind: str,
+                      geometry: Geometry,
+                      **params) -> Field | None:
+    '''Return the structuring field of a trap of a kind.
+
+    Parameters
+    ----------
+    kind : str
+        Name of the class of the trap (``TrapSpec.kind``).
+    geometry : Geometry
+        The coordinates of the SLM plane.
+    **params
+        The parameters of the structuring field (``TrapSpec.params``).
+
+    Returns
+    -------
+    Field or None
+        A complex array of shape ``geometry.shape``, or ``None`` for a
+        trap without structure, whose field is a plain focus.
+
+    Raises
+    ------
+    KeyError
+        If no trap of that kind is known.
+    '''
+    if kind not in _FIELDS:
+        raise KeyError(f'unknown trap kind {kind!r}')
+    function = _FIELDS[kind]
+    return None if function is None else function(geometry, **params)
+
+
+@structure('QVortex')
+def vortex(geometry: Geometry, ell: int = 0, **params) -> Field:
+    r'''Return the helical phase of a vortex.
+
+    .. math:: S(x, y) = e^{i \ell \theta(x, y)}
+
+    Parameters
+    ----------
+    geometry : Geometry
+        The coordinates of the SLM plane; the angle ``theta`` is used.
+    ell : int
+        Topological charge.
+
+    Returns
+    -------
+    Field
+        Complex phase mask of shape ``geometry.shape``.
+    '''
+    return np.exp(1j * ell * geometry.theta)
+
+
+@structure('QRingTrap')
+def ring(geometry: Geometry,
+         ell: float = 0.,
+         radius: float = 0.,
+         **params) -> Field:
+    r'''Return the Bessel profile and helical phase of a ring.
+
+    .. math::
+
+        S(x, y) = J_\ell(R\, q_r(x, y)) \, e^{i \ell \theta(x, y)}
+
+    with the radius :math:`R` of the ring.
+
+    Parameters
+    ----------
+    geometry : Geometry
+        The coordinates of the SLM plane; ``qr`` and ``theta`` are used.
+    ell : float
+        Topological charge.
+    radius : float
+        Radius of the ring [pixels].
+
+    Returns
+    -------
+    Field
+        Complex structure mask of shape ``geometry.shape``.
+    '''
+    return jv(ell, radius * geometry.qr) * np.exp(1j * ell * geometry.theta)

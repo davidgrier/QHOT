@@ -11,7 +11,7 @@ from pyqtgraph import ImageItem
 from QVideo.dvr import QDVRWidget
 from QHOT.lib.QSaveFile import QSaveFile
 from QHOT.lib.traps.QTrapOverlay import QTrapOverlay
-from QHOT.lib.holograms.CGH import CGH
+from QHOT.lib.holograms.QCGH import QCGH
 
 if TYPE_CHECKING:
     from QHOT.lib.tasks.QTaskManager import QTaskManager
@@ -122,7 +122,7 @@ class QTask(QtCore.QObject):
     parameters: ClassVar[Sequence[dict]] = ()
 
     overlay: QTrapOverlay
-    cgh: CGH
+    cgh: QCGH
     dvr: QDVRWidget
     save: QSaveFile
     image: ImageItem

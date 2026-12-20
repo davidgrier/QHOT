@@ -1,0 +1,129 @@
+'''The hologram engine needs no Qt, and the structure of a trap is a value.
+
+The engine is the algorithm of ``reference.py``, the backends, ``Optics``
+and ``TrapSpec``.  It runs in a script or a notebook without a
+``QApplication``, so nothing that it imports may import Qt.  Each check runs
+in an interpreter of its own with the Qt bindings and ``pyqtgraph`` made
+unimportable, as ``test_import_cycles`` does for the first import.
+'''
+import os
+import subprocess
+import sys
+import unittest
+
+import numpy as np
+
+import QHOT
+from QHOT.lib.holograms import Optics
+from QHOT.lib.traps import structure
+from QHOT.lib.traps.structure import structuring_field
+
+# The checkout that is under test, and not a copy of another version of
+# QHOT that the environment may hold: ``-I`` ignores the working directory.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(QHOT.__file__)))
+
+PATH = f'''
+import sys
+sys.path.insert(0, {ROOT!r})
+'''
+
+BLOCK = PATH + '''
+for name in ('qtpy', 'PyQt5', 'PyQt6', 'PySide2', 'PySide6', 'pyqtgraph'):
+    sys.modules[name] = None
+'''
+
+HOLOGRAM = BLOCK + '''
+import numpy as np
+from QHOT.lib.holograms import NumpyBackend, Optics, reference
+from QHOT.lib.traps import TrapSpec
+
+optics = Optics(shape=(48, 64), xc=32., yc=24.)
+pattern = (TrapSpec(kind='QTweezer', r=(30., 20., 0.)),
+           TrapSpec(kind='QVortex', r=(36., 26., 0.),
+                    params=(('ell', 3),)))
+fast = NumpyBackend().hologram(pattern, optics)
+slow = reference.hologram(pattern, optics)
+assert fast.shape == slow.shape == (48, 64)
+assert np.mean(np.abs(fast.astype(int) - slow.astype(int)) <= 1) > 0.99
+assert not any(m.startswith(('qtpy', 'PyQt')) for m in sys.modules
+               if sys.modules[m] is not None)
+'''
+
+
+def run(code: str) -> subprocess.CompletedProcess:
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+    return subprocess.run([sys.executable, '-I', '-c', code],
+                          capture_output=True,
+                          text=True,
+                          check=False,
+                          env=env)
+
+
+class TestTheEngineNeedsNoQt(unittest.TestCase):
+
+    def test_each_module_of_the_engine_imports_without_qt(self):
+        for module in ('QHOT.lib.hottypes',
+                       'QHOT.lib.holograms',
+                       'QHOT.lib.holograms.optics',
+                       'QHOT.lib.holograms.reference',
+                       'QHOT.lib.holograms.backends',
+                       'QHOT.lib.traps',
+                       'QHOT.lib.traps.trapspec',
+                       'QHOT.lib.traps.structure'):
+            with self.subTest(module=module):
+                result = run(BLOCK + f'import {module}')
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_hologram_is_computed_without_qt(self):
+        result = run(HOLOGRAM)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_the_qt_classes_are_still_there_when_asked_for(self):
+        result = run(PATH + 'from QHOT.lib import QSLM, build_parser\n'
+                     'from QHOT.lib.holograms import QCGH\n'
+                     'from QHOT.lib.traps import QTrap, AddTrapCommand\n'
+                     'import QHOT.lib.traps.QTrap\n'
+                     'from QHOT.lib.traps import QTrap as again\n'
+                     'assert isinstance(QTrap, type) and QTrap is again\n'
+                     'assert isinstance(QSLM, type)\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class TestTheStructureOfATrap(unittest.TestCase):
+
+    def setUp(self):
+        self.geometry = Optics(shape=(48, 64), xc=32., yc=24.).geometry
+
+    def test_a_tweezer_has_none(self):
+        self.assertIsNone(structuring_field('QTweezer', self.geometry))
+
+    def test_a_vortex_is_a_helical_phase(self):
+        field = structuring_field('QVortex', self.geometry, ell=3)
+        self.assertTrue(np.allclose(np.abs(field), 1.))
+        self.assertTrue(np.allclose(field, structure.vortex(self.geometry,
+                                                            ell=3)))
+
+    def test_a_kind_that_is_not_known_is_an_error(self):
+        with self.assertRaises(KeyError):
+            structuring_field('QNothing', self.geometry)
+
+    def test_every_trap_that_is_not_a_group_has_a_kind_here(self):
+        from QHOT.lib.traps import QTrap, QTrapGroup
+        import QHOT.traps
+        for name, cls in QTrap._registry.items():
+            if issubclass(cls, QTrapGroup) or name.startswith('_'):
+                continue
+            with self.subTest(kind=name):
+                self.assertIn(name, structure._FIELDS)
+
+    def test_a_trap_asks_for_its_own_structure_by_kind(self):
+        from QHOT.traps import QVortex
+        trap = QVortex(ell=2)
+        params = trap.spec().parameters()
+        self.assertTrue(np.allclose(
+            trap.structuringField(self.geometry, **params),
+            structuring_field('QVortex', self.geometry, ell=2)))
+
+
+if __name__ == '__main__':  # pragma: no cover
+    unittest.main()

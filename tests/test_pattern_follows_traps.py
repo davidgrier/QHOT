@@ -61,6 +61,13 @@ def make_group():
 class PatternCase(unittest.TestCase):
 
     def setUp(self):
+        # A trap that is added without a phase has a random one.  The sum
+        # of the fields of two traps cancels along lines, and next to a
+        # pixel on a line the phase is the rounding of a tiny number: the
+        # backend (float32) and the reference (float64) then differ by
+        # several levels (about 1 pair of phases in 700, on any Python), so
+        # the phases of these tests are the same in every run.
+        np.random.seed(2026)
         self.overlay = QTrapOverlay()
         self.backend = NumpyBackend()
         self.signals = QtTest.QSignalSpy(self.overlay.patternChanged)

@@ -1021,7 +1021,9 @@ class TestTheFileBesideAVideo(WindowCase):
         video = self.dvr.filename
         self.record()
         settings = self.read(video)['camera']['settings']
-        self.assertEqual(settings, dict(Window.camera.settings))
+        camera = Window.camera
+        self.assertEqual(settings, {name: camera.get(name)
+                                    for name in camera.properties})
 
     def test_it_has_the_frames_the_calibration_and_the_traps(self):
         self.overlay.clearTraps()

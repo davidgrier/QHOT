@@ -14,6 +14,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -137,6 +138,30 @@ class WindowCase(unittest.TestCase):
         # ``settle`` waits for, on a slow machine: wait until it arrives.
         wait_for(lambda: self.disagreement() < 1e-3)
         self.assertLess(self.disagreement(), 1e-3)
+
+
+class TestSharing(WindowCase):
+
+    '''The video on the phones of visitors.'''
+
+    def test_it_is_off_until_it_is_asked_for(self):
+        self.assertFalse(self.window.web.isRunning())
+
+    def test_a_phone_gets_the_page_while_the_window_is_open(self):
+        window = self.window
+        window.actionShareVideo.trigger()
+        self.addCleanup(window.share.close)
+        self.assertTrue(window.share.isVisible())
+        url = f'http://127.0.0.1:{window.web.port}/'
+        with urllib.request.urlopen(url, timeout=5) as page:
+            self.assertEqual(page.status, 200)
+        window.share.close()
+        self.assertFalse(window.web.isRunning())
+
+    def test_it_shows_what_the_screen_shows_and_is_view_only(self):
+        web = self.window.web
+        self.assertIs(web.source, self.window.videoScreen.source)
+        self.assertFalse(web.controlAvailable)
 
 
 class TestTheHologramFollowsTheTraps(WindowCase):

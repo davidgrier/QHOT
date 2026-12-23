@@ -17,7 +17,8 @@ import pyqtgraph as pg
 from QVideo.cameras import chooser
 from QVideo.dvr import QDVRWidget
 from QVideo.lib import QCamera, QCameraOpener, QCameraTree, QFilterRack
-from QVideo.widgets import QUniformityWidget
+from QVideo.screens.web import QWebScreen
+from QVideo.widgets import QUniformityWidget, QWebShareDialog
 from QHOT.lib import (QSLM, QSLMWidget, QSaveFile, build_parser, choose_cgh,
                       choose_slm, configure_logging)
 from QHOT.lib.holograms import QCGH
@@ -74,6 +75,11 @@ class QHOT(QtWidgets.QMainWindow):
     uniformity : QUniformityWidget
         The plots in the Uniformity tab: the mean intensity of the video
         along x and along y, for adjusting the illumination.
+    web : QWebScreen
+        Serves the video to phones and tablets, for a group that watches.
+        It is view only, and runs while the ``share`` window is open.
+    share : QWebShareDialog
+        The window with the QR code of the ``web`` page.
     '''
 
     UIFILE = Path(__file__).parent / 'QHOT.ui'
@@ -108,6 +114,7 @@ class QHOT(QtWidgets.QMainWindow):
     actionSaveImageAs: QtGui.QAction
     actionSaveHologram: QtGui.QAction
     actionSaveHologramAs: QtGui.QAction
+    actionShareVideo: QtGui.QAction
 
     def __init__(self,
                  cameraTree: QCameraTree,
@@ -167,6 +174,12 @@ class QHOT(QtWidgets.QMainWindow):
         layout = cast(QtWidgets.QVBoxLayout, self.uniformityTab.layout())
         self.uniformity = QUniformityWidget(self.videoScreen)
         layout.addWidget(self.uniformity)
+        # small and slow enough for a room full of phones
+        self.web = QWebScreen(self.filter.pipeline,
+                              access=False,
+                              maxWidth=800,
+                              framerate=10)
+        self.share = QWebShareDialog(self.web, self)
         self.dvr.source = self.source
         self.cghTree.cgh = self.cgh
         self.helpBrowser.setSearchPaths([str(self.HELPDIR)])
@@ -284,6 +297,8 @@ class QHOT(QtWidgets.QMainWindow):
         overlay.trapRemoved.connect(self.traps.unregisterTrap)
         self.traps.edited.connect(overlay.editTrap)
         self.cgh.follow(overlay)
+        self.actionShareVideo.triggered.connect(self.shareVideo)
+        self.share.finished.connect(self.web.stop)
         self.menuAddTrap.aboutToShow.connect(self._placeNewTraps)
         self.menuAddTrap.trapRequested.connect(self._onTrapRequested)
 
@@ -367,6 +382,16 @@ class QHOT(QtWidgets.QMainWindow):
         self.videoScreen.overlaysVisible = not self.videoScreen.overlaysVisible
 
     @QtCore.Slot()
+    def shareVideo(self) -> None:
+        '''Serve the video to phones and tablets, and show the QR code.
+
+        Closing the window with the code ends it.
+        '''
+        self.web.start(fallback=True)
+        self.share.show()
+        self.share.raise_()
+
+    @QtCore.Slot()
     def saveSettings(self) -> None:
         '''Save window geometry and CGH calibration settings.
 
@@ -410,8 +435,10 @@ class QHOT(QtWidgets.QMainWindow):
         self._statusBar.showMessage(message, 5000)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
-        '''Save settings, shut down CGH thread, and close the SLM on exit.'''
+        '''Save settings, stop sharing and the CGH thread, and close the
+        SLM on exit.'''
         self.saveSettings()
+        self.share.close()
         self.cgh.stop()
         self.slm.close()
         super().closeEvent(event)

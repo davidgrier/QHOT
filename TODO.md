@@ -160,12 +160,14 @@ Support different custom trapping instruments without code changes.
 
 ## Wireless Phone / Tablet Interface
 
-Remote control of QHOT from a mobile device.
+Visitors can watch the video on their phones (**File > Share Video**).
 
-- WebSocket or REST API server embedded in QHOT
-- Minimal browser-based UI for trap manipulation (drag, add, delete)
-- Authentication / local-network-only access
-- Possible use cases: hands-free trap repositioning during experiments
+- [ ] Rehearse with several phones: does the Wi-Fi let them reach the
+  computer and carry the traffic (2 to 7 Mb/s for each phone)?
+- [ ] Then decide whether visitors need to see the traps.  QVideo's page
+  would draw them; the traps are described here.
+- An idea only: move the traps by touch.  That moves a laser, so it needs
+  pairing, encryption and the operator's permission.
 
 ---
 

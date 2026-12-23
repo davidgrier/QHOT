@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **File > Share Video** shows the live video on phones and tablets: a group
+  of visitors scans one QR code and watches in a browser.  It is view only,
+  and ends when the window with the code is closed.
+
 ### Changed
 
 - **The camera flags `-b`, `-i`, `-m` and `-v` go away with QVideo 4.34**,

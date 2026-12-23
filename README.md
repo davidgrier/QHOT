@@ -26,6 +26,7 @@ in real time using a live camera feed.
 - Modular trap types: single tweezers, vortex beams, ring traps, arrays, and
   dot-matrix text patterns
 - Interactive display filter pipeline (smoothing, edge detection, RGB selection, sample-hold)
+- Live video on the phones and tablets of visitors, by scanning a QR code
 - Configuration save/restore via TOML
 - Full unit-test suite (1800+ tests)
 

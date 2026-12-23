@@ -56,7 +56,7 @@ Zenodo webhook that mints a DOI), and `Update CITATION.cff` commits the new
 version back to `main`.  Do not run `gh release create`: it conflicts with the
 workflow.  Pull `main` afterward to get the citation commit.
 
-The requirement on QVideo (`QVideo[dvr]>=`) in `pyproject.toml` and in the
+The requirement on QVideo (`QVideo[dvr,stream]>=`) in `pyproject.toml` and in the
 README names the oldest release that has what QHOT uses: raise it only after
 that release of QVideo is on PyPI.
 
@@ -99,6 +99,8 @@ qhot.py (QHOTWindow)
 
 **A video has a file beside it** (`lib/qsidecar.py`): `video_<time>.toml`, written when a recording starts and again when it ends, with the camera settings (what the tree shows, after `flush()`: the camera cannot change while the recorder records), the calibration, the traps at the start and the times and frame count.  It is TOML, as the queue is.  It is not the place for per-frame data (the times of the frames, the positions of the traps as they move): those are separate files, not written yet.  A new key goes in with the `FORMAT` of the layout in mind, and a file that cannot be written is reported, and does not stop the recording.
 
+**Sharing the video** (`File > Share Video`) is QVideo's `QWebScreen` and `QWebShareDialog`, for groups of visitors who watch on their own phones.  It is view only, needs no pairing, and runs only while the window with the QR code is open, so nothing is served that the operator does not see.  It shows what the screen shows (the filter pipeline) without the traps.
+
 **A lock is a guard for the mouse.**  A locked trap or group is not dragged, scrolled or rotated by the mouse (`Gestures`), and nothing else: the Traps tab, the tasks and code still move it, and the lock of a group is not a lock of its members.  That is how it is meant (decided 2026-11-14); do not extend it without asking.
 
 **Hardware decisions.**  The SLM is the second screen, always: it is hardware, and nothing needs to choose (with one screen it opens on the primary, `-s`).  There is no correction of the phase response of the SLM, because there is no way to calibrate it yet; add it when there is.
@@ -133,7 +135,7 @@ QHOT is a finished program, and the framework in `qhot.py` is not for users to t
 - CI: each push runs Lint, Types, the wheel and four test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), 3.14 with PyQt6, and macOS 3.12; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6 and 3.14 with PyQt5 weekly. Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
 - Coverage config in `pyproject.toml` under `[tool.coverage.*]`; CI measures it, and a leg fails below `fail_under` (95; the legs without torch and numba reach 96)
 - Use `# pragma: no cover` for example/main blocks and GPU-only code paths
-- `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr]>=4.32.0`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied
+- `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr,stream]>=4.32.0`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied
 - The help pages (`help/*.html`, shown in the Help tab) are a manual for users: they describe the program as it is, by what the user sees and does. When a control, a gesture, a menu or a shortcut changes, change its page; `tests/test_help.py` checks that every link leads to a page and every page is reachable from `index.html`
 - Tests import Qt from `qtpy`, not from `pyqtgraph.Qt`; `tests/test_import_order.py` checks the order of imports and `tests/test_import_cycles.py` imports each package first, in an interpreter of its own, as a script would
 

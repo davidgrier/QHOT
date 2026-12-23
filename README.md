@@ -86,8 +86,8 @@ the SLM:
 
 | Flag | Chooses |
 |---|---|
-| `-g` | a GenICam camera through viva-genicam (preferred: no vendor SDK) |
-| `-f`, `-b`, `-i`, `-m`, `-v` | a GenICam camera through a vendor's producer (FLIR, Basler, IDS, MATRIX VISION, Allied Vision), which QVideo opens in a process of its own on macOS and Linux |
+| `-g` | any GenICam camera (preferred: no vendor SDK) |
+| `-f` | a FLIR camera through the Spinnaker SDK |
 | `-c`, `-p` | an OpenCV camera, a Raspberry Pi camera |
 | `-t`, `-j`, `-n`, `-u` | the hologram backend: PyTorch, numba, NumPy, CuPy |
 | `-s` | the SLM window on the primary screen, even with a second screen |

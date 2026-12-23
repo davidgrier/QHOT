@@ -61,7 +61,7 @@ class TestCghParser(unittest.TestCase):
         camera_parser(parser)
         cgh_parser(parser)
         self.assertIn('-t', parser._option_string_actions)
-        self.assertIn('-b', parser._option_string_actions)
+        self.assertIn('-g', parser._option_string_actions)
 
     def test_parse_torch_flag(self):
         args, _ = cgh_parser().parse_known_args(['-t'])
@@ -293,7 +293,7 @@ class TestBuildParser(unittest.TestCase):
         self.assertIn('CGH backend', titles)
 
     def test_camera_flags_registered(self):
-        for flag in ('-b', '-c', '-f', '-i', '-m', '-v', '-p'):
+        for flag in ('-g', '-c', '-f', '-p'):
             self.assertIn(flag, self.parser._option_string_actions)
 
     def test_cgh_flags_registered(self):
@@ -334,7 +334,7 @@ class TestBuildParser(unittest.TestCase):
     def test_camera_and_cgh_flags_mutually_exclusive(self):
         # Camera flags are mutually exclusive with each other.
         with self.assertRaises(SystemExit):
-            self.parser.parse_args(['-b', '-c'])
+            self.parser.parse_args(['-g', '-c'])
         # CGH flags are mutually exclusive with each other.
         with self.assertRaises(SystemExit):
             self.parser.parse_args(['-t', '-u'])
@@ -345,8 +345,8 @@ class TestBuildParser(unittest.TestCase):
 
     def test_camera_and_cgh_flags_coexist(self):
         # A camera flag and a CGH flag can be used together.
-        args = self.parser.parse_args(['-b', '-t'])
-        self.assertTrue(args.basler)
+        args = self.parser.parse_args(['-g', '-t'])
+        self.assertTrue(args.viva)
         self.assertTrue(args.torch)
 
     def test_fake_slm_flag_registered(self):

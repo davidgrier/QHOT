@@ -145,7 +145,7 @@ def build_parser(description: str = 'QHOT holographic optical trapping'
         Parser with sections::
 
             camera backend:
-                -b  Basler  -c  OpenCV  -f  Flir ...
+                -g  GenICam  -c  OpenCV  -f  Flir ...
             CGH backend:
                 -t  PyTorch  -u  CuPy
     '''

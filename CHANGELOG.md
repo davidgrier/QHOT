@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The camera flags `-b`, `-i`, `-m` and `-v` go away with QVideo 4.34**,
+  which has no backends of their own for Basler, IDS, MATRIX VISION and Allied
+  Vision cameras.  Use `-g`, which is for any GenICam camera.
+
 ## [2.6.0] — 2026-12-20
 
 The program is organized as QVideo is: a module is named for its class, `Q`

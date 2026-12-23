@@ -341,7 +341,7 @@ program ends with the message.  So does a camera whose controls cannot be
 made.
 
 **The command line.**  The options of the camera backend come from QVideo
-(``-b``, ``-c``, ``-f``, ``-g``, ...), those of the hologram backend from
+(``-g``, ``-c``, ``-f``, ``-p``), those of the hologram backend from
 :func:`~QHOT.lib.chooser.cgh_parser` (``-t``, ``-j``, ``-n``, ``-u``), and
 :func:`~QHOT.lib.chooser.build_parser` puts them in one parser, so that
 ``-h`` shows all of them.  ``--version`` prints the versions of QHOT and

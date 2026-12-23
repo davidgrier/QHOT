@@ -233,22 +233,21 @@ class QTrapArray(QTrapGroup):
             self.addTrap(traps)
 
     def toDict(self) -> dict:
-        '''Serialize this array's parameters to a plain dict.
+        '''Serialize this array, with its traps, to a plain dict.
 
-        Overrides ``QTrapGroup.toDict()`` to omit children, which are
-        reconstructed automatically from ``shape``, ``separation``,
-        ``fuzz``, and ``mask`` when the object is re-created.
+        The parameters say how to make the array again when it is
+        reshaped.  The traps are saved as well, because they need not be as
+        the parameters make them: the array may have been rotated, a trap
+        taken out of it, or the amplitude of one changed.
 
         Returns
         -------
         dict
-            A dict with ``'type'``, registered properties, ``'seed'`` (if
-            the array has displacements), and ``'mask'`` (a nested list of
+            The dict of ``QTrapGroup.toDict()``, with ``'seed'`` (if the
+            array has displacements), and ``'mask'`` (a nested list of
             bools, or ``None``).
         '''
-        d = {'type': type(self).__name__, **self.settings}
-        if self.locked:
-            d['locked'] = True
+        d = super().toDict()
         if self._seed is not None:
             d['seed'] = self._seed
         d['mask'] = self._mask.tolist() if self._mask is not None else None
@@ -260,7 +259,9 @@ class QTrapArray(QTrapGroup):
 
         Overrides ``QTrap.fromDict`` to convert the serialized ``nx``
         and ``ny`` values back into the ``shape`` constructor argument,
-        and to convert ``mask`` from a nested list to a numpy array.
+        and to convert ``mask`` from a nested list to a numpy array.  The
+        traps are those that the parameters make: the overlay puts the
+        ``'children'`` of ``d``, if any, in their place.
 
         Parameters
         ----------
@@ -278,7 +279,8 @@ class QTrapArray(QTrapGroup):
         if mask is not None:
             mask = np.array(mask, dtype=bool)
         kwargs = {k: v for k, v in d.items()
-                  if k not in ('type', 'x', 'y', 'z', 'nx', 'ny', 'mask')}
+                  if k not in ('type', 'x', 'y', 'z', 'nx', 'ny', 'mask',
+                               'children')}
         return cls(r=r, shape=shape, mask=mask, **kwargs)
 
     def _repopulate(self) -> None:

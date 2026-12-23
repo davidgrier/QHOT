@@ -85,6 +85,33 @@ class TestWhereItIs(SidecarCase):
         self.assertEqual(self.sidecar.pathOf('/data/video_1.mkv'),
                          '/data/video_1.toml')
 
+    def test_a_queue_of_the_same_name_is_left_alone(self):
+        queue = Path(self.path('run.toml'))
+        queue.write_text('[[tasks]]\ntype = "Delay"\n')
+        self.record()
+        self.assertIn('[[tasks]]', queue.read_text())
+        self.assertTrue(Path(self.path('run.mkv.toml')).exists())
+
+    def test_a_file_that_is_not_toml_is_left_alone(self):
+        notes = Path(self.path('run.toml'))
+        notes.write_text('my notes')
+        self.record()
+        self.assertEqual(notes.read_text(), 'my notes')
+
+    def test_the_description_of_another_format_is_left_alone(self):
+        self.record()
+        first = Path(self.path('run.toml')).read_text()
+        self.video = self.path('run.h5')
+        self.record()
+        self.assertEqual(Path(self.path('run.toml')).read_text(), first)
+        self.assertTrue(Path(self.path('run.h5.toml')).exists())
+
+    def test_a_video_that_is_replaced_has_its_description_replaced(self):
+        self.record()
+        Path(self.video).unlink()
+        self.record()
+        self.assertFalse(Path(self.path('run.mkv.toml')).exists())
+
     def test_it_is_written_beside_the_video(self):
         self.record()
         self.assertTrue(Path(self.path('run.toml')).exists())

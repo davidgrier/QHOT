@@ -2,7 +2,7 @@
 import sys
 import unittest
 import numpy as np
-from qtpy import QtWidgets
+from qtpy import QtCore, QtWidgets
 from QHOT.lib.traps.qtrap import QTrap
 from QHOT.lib.traps.qtrapgroup import QTrapGroup
 from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
@@ -10,6 +10,8 @@ from QHOT.lib.traps.commands import (
     AddTrapCommand, RemoveTrapCommand,
     MoveCommand, RotateCommand, WheelCommand,
     LockCommand, PropertyCommand, QUndoStack)
+from QHOT.lib.traps.qtrapwidget import QTrapWidget
+from QHOT.traps.qtraparray import QTrapArray
 from QHOT.traps.qtweezer import QTweezer
 
 
@@ -385,6 +387,137 @@ class TestUndoStackIntegration(unittest.TestCase):
     def test_clear_traps_clears_stack(self):
         self.overlay.clearTraps()
         self.assertFalse(self.stack.canUndo())
+
+
+class TestRegroupCommand(unittest.TestCase):
+
+    '''Grouping and breaking are undone with the traps that they act on.'''
+
+    def setUp(self):
+        self.overlay = make_overlay()
+        self.stack = self.overlay.undoStack
+        for x in (10., 20., 30.):
+            self.overlay.addTweezer(x, 10.)
+        self.traps = list(self.overlay)
+
+    def group(self):
+        gestures = self.overlay.gestures
+        gestures.startSelection(QtCore.QPointF(0., 0.))
+        gestures.growSelection(QtCore.QPointF(50., 50.))
+        gestures.endSelection()
+        (group,) = self.overlay
+        return group
+
+    def breakOut(self, trap):
+        self.overlay.trapAt = lambda pos: trap
+        self.assertTrue(self.overlay.gestures.breakGroup(QtCore.QPointF()))
+
+    def test_undoing_a_group_leaves_the_traps(self):
+        self.group()
+        self.assertEqual(self.stack.undoText(), 'Group traps')
+        self.stack.undo()
+        self.assertEqual(set(self.overlay), set(self.traps))
+
+    def test_the_same_group_comes_back(self):
+        group = self.group()
+        self.stack.undo()
+        self.stack.redo()
+        self.assertEqual(list(self.overlay), [group])
+        self.assertEqual(list(group), self.traps)
+
+    def test_undoing_a_break_puts_the_trap_back(self):
+        group = self.group()
+        self.breakOut(self.traps[0])
+        self.assertEqual(self.stack.undoText(), 'Break group')
+        self.stack.undo()
+        self.assertEqual(list(self.overlay), [group])
+        self.assertEqual(list(group), self.traps)
+
+    def test_a_group_that_dissolved_comes_back(self):
+        self.stack.undo()
+        group = self.group()            # of two
+        self.breakOut(self.traps[0])    # leaves one, which leaves too
+        self.assertNotIn(group, list(self.overlay))
+        self.stack.undo()
+        self.assertEqual(list(self.overlay), [group])
+        self.assertEqual(len(group), 2)
+
+    def test_a_trap_that_came_in_the_meantime_stays(self):
+        self.group()
+        other = QTweezer(r=(200., 200., 0.))
+        self.overlay.addTrap(other)     # as the Add Trap menu does
+        self.stack.undo()
+        self.assertEqual(set(self.overlay), {*self.traps, other})
+
+    def test_a_rubber_band_around_one_trap_is_not_a_step(self):
+        steps = self.stack.count()
+        gestures = self.overlay.gestures
+        gestures.startSelection(QtCore.QPointF(0., 0.))
+        gestures.growSelection(QtCore.QPointF(15., 15.))
+        gestures.endSelection()
+        self.assertEqual(self.stack.count(), steps)
+
+    def test_the_panel_follows(self):
+        panel = QTrapWidget()
+        self.overlay.trapAdded.connect(panel.registerTrap)
+        self.overlay.trapRemoved.connect(panel.unregisterTrap)
+        for trap in self.traps:
+            panel.registerTrap(trap)
+        group = self.group()
+        self.breakOut(self.traps[0])
+        self.stack.undo()
+        self.assertEqual(set(panel._trapWidgets), {group, *self.traps})
+        self.stack.undo()
+        self.assertEqual(set(panel._trapWidgets), set(self.traps))
+
+    def test_everything_is_undone_and_done_again(self):
+        group = self.group()
+        origin = group.r
+        group.r = (100., 100., 0.)
+        self.stack.push(MoveCommand(group, origin))
+        self.breakOut(self.traps[1])
+        end = self.overlay.pattern()
+        while self.stack.canUndo():
+            self.stack.undo()
+        self.assertEqual(list(self.overlay), [])
+        while self.stack.canRedo():
+            self.stack.redo()
+        self.assertEqual(set(self.overlay.pattern()), set(end))
+
+
+class TestReshapingKeepsTheTraps(unittest.TestCase):
+
+    '''Undoing a reshape gives an array the traps that it had.'''
+
+    def setUp(self):
+        self.overlay = make_overlay()
+        self.stack = self.overlay.undoStack
+        self.array = QTrapArray(r=(100., 100., 0.), shape=(2, 2))
+        self.overlay.addTrap(self.array)
+        before = self.array.snapshot()
+        self.array.rotate(0.5, before)
+        self.stack.push(RotateCommand(self.array, before))
+        self.rotated = self.overlay.pattern()
+        self.overlay.editTrap(self.array, 'nx', 3.)
+
+    def test_the_rotation_comes_back(self):
+        self.stack.undo()
+        self.assertEqual(self.overlay.pattern(), self.rotated)
+
+    def test_the_rotation_is_undone_and_done_again(self):
+        reshaped = self.overlay.pattern()
+        self.stack.undo()
+        self.stack.undo()
+        self.stack.redo()
+        self.assertEqual(self.overlay.pattern(), self.rotated)
+        self.stack.redo()
+        self.assertEqual(self.overlay.pattern(), reshaped)
+
+    def test_the_traps_go_where_a_task_has_moved_the_array(self):
+        self.array.r = (150., 100., 0.)
+        self.stack.undo()
+        center = np.mean([trap.r for trap in self.array], axis=0)
+        np.testing.assert_allclose(center, (150., 100., 0.))
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import tomllib
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -125,10 +126,28 @@ class QSidecar(QtCore.QObject):
         dvr.recorder.frameNumber.connect(self._onFrame)
         dvr.recorder.stopped.connect(self._onStopped)
 
+    @classmethod
+    def pathOf(cls, video: str) -> str:
+        '''Return the name of the file that describes *video*.
+
+        That is ``run.toml`` for ``run.mkv``, or ``run.mkv.toml`` if
+        ``run.toml`` is something else: a task queue, or the description of
+        ``run.h5``.
+        '''
+        path = Path(video).with_suffix('.toml')
+        if path.exists() and not cls._describes(path, Path(video).name):
+            return f'{video}.toml'
+        return str(path)
+
     @staticmethod
-    def pathOf(video: str) -> str:
-        '''Return the name of the file that describes *video*.'''
-        return str(Path(video).with_suffix('.toml'))
+    def _describes(path: Path, video: str) -> bool:
+        '''Return whether the file at *path* is the description of *video*.'''
+        try:
+            recording = tomllib.loads(path.read_text('utf-8')).get('recording')
+        except (OSError, ValueError):       # not TOML, or not text
+            return False
+        return (isinstance(recording, dict)
+                and recording.get('video') == video)
 
     # ------------------------------------------------------------------
     # What happens to the recorder

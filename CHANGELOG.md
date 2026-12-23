@@ -16,6 +16,28 @@
 
 ### Fixed
 
+- **The tasks `StartRecording` and `Record` work.**  They failed with "a
+  recording is already running", because a frame that arrived while the
+  recording started made the task start twice.  The Record button was not
+  affected.
+- **Undo works after traps are grouped or taken out of a group**, which are
+  steps that can be undone now.  Undoing the addition of a trap that had been
+  grouped deleted the whole group.
+- **A saved array comes back as it was**: rotated, with the amplitudes and
+  phases of its traps, and without a trap that was taken out.  Older files
+  are read as before, but QHOT 2.6 cannot read the new ones that hold
+  arrays, letters or text.
+- **A trap file that cannot be read leaves the traps alone**, and what can be
+  undone.
+- **A recording does not write over a queue file of the same name.**  The
+  file beside `run.mkv` is `run.mkv.toml` if `run.toml` is something else.
+- **The status bar says why a queue failed**, and Play is disabled until Stop
+  has gone back to the first task.
+- **The program no longer ends** when a trap is cleared or undone while the
+  mouse holds it, when a number with a comma is typed in the Traps tab
+  (decimal commas are read where they are used), when a rotation is undone or
+  redone after an array was reshaped, or when the window of the SLM changes
+  size, which the status bar reports.
 - **`QHOT[pyqt5]` no longer installs PyQt5 5.15.12**, which crashes when the
   program starts.
 

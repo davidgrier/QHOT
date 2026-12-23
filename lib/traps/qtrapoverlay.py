@@ -102,6 +102,7 @@ class QTrapOverlay(ScatterPlotItem):
         # (adding, grouping, breaking a group), changes the pattern.
         self.trapAdded.connect(self.patternChanged)
         self.trapRemoved.connect(self.patternChanged)
+        self.trapRemoved.connect(self._onTrapRemoved)
 
     def __iter__(self) -> Iterator[QTrap]:
         '''Yield the top-level QTrap/QTrapGroup children of this overlay.
@@ -343,6 +344,11 @@ class QTrapOverlay(ScatterPlotItem):
             trap = parent
         return trap
 
+    @QtCore.Slot(QTrap)
+    def _onTrapRemoved(self, trap: QTrap) -> None:
+        '''End what the mouse was doing to a trap that is gone.'''
+        self.gestures.forget(trap)
+
     @QtCore.Slot()
     def _onReshaping(self) -> None:
         '''Say that the top-level item of an array is about to change.'''
@@ -495,8 +501,11 @@ class QTrapOverlay(ScatterPlotItem):
             logger.error(message)
             raise KeyError(message)
         trap = cls.fromDict(d)
-        for child_d in d.get('children', []):
-            trap.addTrap(self._makeTrap(child_d))
+        if 'children' in d:     # as they were, not as an array makes them
+            for child in list(trap):
+                trap.removeTrap(child)
+            for child_d in d['children']:
+                trap.addTrap(self._makeTrap(child_d))
         return trap
 
     def toList(self) -> list[dict]:
@@ -513,10 +522,15 @@ class QTrapOverlay(ScatterPlotItem):
     def fromList(self, data: list[dict]) -> None:
         '''Replace the current traps with those described by ``data``.
 
+        The traps are made before the current ones are cleared, so that
+        data that cannot be used leaves those, and what can be undone, as
+        they were.
+
         Parameters
         ----------
         data : list[dict]
             A list of dicts as produced by ``toList()``.
         '''
+        traps = [self._makeTrap(d) for d in data]
         self.clearTraps()
-        self.addTrap([self._makeTrap(d) for d in data])
+        self.addTrap(traps)

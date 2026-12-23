@@ -184,6 +184,15 @@ class TestQTaskManagerWidgetDisplay(unittest.TestCase):
         self.assertEqual(color.green(),   0)
         self.assertEqual(color.blue(),    0)
 
+    def test_play_waits_for_stop_after_a_failure(self):
+        task = QTask()
+        self.manager.register(task)
+        self._emit()
+        task.abort('test')
+        self.assertFalse(self.widget._playButton.isEnabled())
+        self.manager.stop()
+        self.assertTrue(self.widget._playButton.isEnabled())
+
     def test_pending_task_not_bold(self):
         t1, t2 = QTask(), QTask()
         self.manager.register(t1)

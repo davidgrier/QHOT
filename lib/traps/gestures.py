@@ -17,8 +17,9 @@ from pyqtgraph import mkBrush, mkPen
 from QHOT.lib.traps.qtrap import QTrap
 from QHOT.lib.traps.qtrapgroup import QTrapGroup
 from QHOT.lib.traps.commands import (
-    RemoveTrapCommand, LockCommand, MoveCommand, RotateCommand, WheelCommand)
-from QHOT.lib.traps.grouping import break_group, group_within
+    RemoveTrapCommand, LockCommand, MoveCommand, RegroupCommand,
+    RotateCommand, WheelCommand)
+from QHOT.lib.traps.grouping import break_group, group_within, structure
 
 if TYPE_CHECKING:
     from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
@@ -219,6 +220,22 @@ class Gestures:
         self.dragLast = None
         return True
 
+    def forget(self, group: QTrap) -> None:
+        '''Let go of a group that the overlay no longer has.
+
+        A task, a shortcut or an undo can remove the group, or make its
+        traps again, while the mouse holds it.
+
+        Parameters
+        ----------
+        group : QTrap
+            The top-level trap or group that is gone.
+        '''
+        if self.dragged is group:
+            self.dragged = None
+        if self.rotation is not None and self.rotation.group is group:
+            self.rotation = None
+
     def wheel(self, event: QtGui.QWheelEvent, pos: QtCore.QPointF) -> bool:
         '''Move the group under the cursor one step in z per notch.
 
@@ -289,7 +306,8 @@ class Gestures:
     def breakGroup(self, pos: QtCore.QPointF) -> bool:
         '''Take the trap under the cursor, or its subgroup, out of its group.
 
-        See :func:`~QHOT.lib.traps.grouping.break_group`.
+        See :func:`~QHOT.lib.traps.grouping.break_group`.  It can be
+        undone.
 
         Parameters
         ----------
@@ -303,7 +321,14 @@ class Gestures:
             under the cursor or it is in no group.
         '''
         trap = self.overlay.trapAt(pos)
-        return trap is not None and break_group(self.overlay, trap)
+        if trap is None:
+            return False
+        before = structure(self.overlay)
+        broken = break_group(self.overlay, trap)
+        if broken:
+            self.overlay.undoStack.push(
+                RegroupCommand(self.overlay, 'Break group', before))
+        return broken
 
     def toggleLock(self, pos: QtCore.QPointF) -> bool:
         '''Lock the group under the cursor, or unlock it, so that it can be
@@ -442,13 +467,17 @@ class Gestures:
                 self.overlay.rest(item)
 
     def endSelection(self) -> None:
-        '''Hide the rubber band, and group the traps that it enclosed.'''
+        '''Hide the rubber band, and group the traps that it enclosed, so
+        that it can be undone.'''
         rect = self.band.rect()
         self.band.hide()
         self.anchor = None
         for item in self.overlay:
             self.overlay.rest(item)
-        group_within(self.overlay, rect)
+        before = structure(self.overlay)
+        if group_within(self.overlay, rect):
+            self.overlay.undoStack.push(
+                RegroupCommand(self.overlay, 'Group traps', before))
 
     # ------------------------------------------------------------------
     # The steps of a drag

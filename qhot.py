@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import NoReturn, cast
 
 from qtpy import QtCore, QtWidgets, QtGui, uic
+import numpy as np
 import pyqtgraph as pg
 
 from QVideo.cameras import chooser
@@ -154,6 +155,8 @@ class QHOT(QtWidgets.QMainWindow):
         self.dvr.stopped.connect(self.manager.fail)
         self.dvr.stopped.connect(self._onRecordingStopped)
         self.taskManagerWidget.manager = self.manager
+        # after the widget's, which says only that the manager is idle
+        self.manager.failed.connect(self._onTaskFailed)
         self.menuQueue.manager = self.manager
         self._setupFiles()
         self.restoreSettings()
@@ -287,7 +290,7 @@ class QHOT(QtWidgets.QMainWindow):
         self.dvr.playing.connect(self.dvrPlayback)
         self.dvr.recording.connect(self.cameraTree.setDisabled)
         self.dvr.recording.connect(self._onRecording)
-        self.cgh.hologramReady.connect(self.slm.setData)
+        self.cgh.hologramReady.connect(self._showHologram)
         self.cgh.hologramReady.connect(self.slmView.setData)
         self.cgh.computeFailed.connect(self._onComputeFailed)
         self.videoScreen.status.connect(self.setStatus)
@@ -321,6 +324,25 @@ class QHOT(QtWidgets.QMainWindow):
         '''Add a trap from the menu at the requested position.'''
         trap.r = (pos.x(), pos.y(), 0.)
         self.videoScreen.overlay.addTrap(trap)
+
+    @QtCore.Slot(np.ndarray)
+    def _showHologram(self, hologram: np.ndarray) -> None:
+        '''Show a hologram on the SLM.
+
+        If the display of the SLM was reconfigured, the hologram no longer
+        fits it, and the user is told; the traps can still be saved.
+        '''
+        try:
+            self.slm.setData(hologram)
+        except ValueError as error:
+            logger.error(f'Cannot show the hologram: {error}')
+            self._statusBar.showMessage(
+                f'The SLM has changed size: {error}.  Restart the program.')
+
+    @QtCore.Slot(str)
+    def _onTaskFailed(self, reason: str) -> None:
+        '''Say why a queue stopped; the message stays until the next one.'''
+        self._statusBar.showMessage(reason)
 
     @QtCore.Slot(str)
     def _onComputeFailed(self, reason: str) -> None:

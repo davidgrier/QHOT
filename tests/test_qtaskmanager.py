@@ -474,6 +474,49 @@ class TestQTaskManagerFail(unittest.TestCase):
         self.assertEqual(len(spy), 0)
 
 
+class TestATaskThatFails(unittest.TestCase):
+
+    '''The user is told of a failure, and not of a stop.'''
+
+    def setUp(self):
+        self.screen = Screen()
+        self.manager = manager_for(self.screen)
+        self.failed = QtTest.QSignalSpy(self.manager.failed)
+
+    def test_the_reason_is_announced(self):
+        for blocking in (True, False):
+            task = QTask()
+            task.initialize = MagicMock(side_effect=OSError('no such file'))
+            self.manager.register(task, blocking=blocking)
+            self.screen.draw()
+        self.assertEqual([self.failed[i][0] for i in range(len(self.failed))],
+                         ['QTask failed: no such file'] * 2)
+
+    def test_stopping_and_clearing_are_not_failures(self):
+        self.manager.register(QTask())
+        self.manager.register(QTask(), blocking=False)
+        self.screen.draw()
+        self.manager.stop()
+        self.manager.clear()
+        self.assertEqual(len(self.failed), 0)
+
+
+class TestAFrameDuringAStep(unittest.TestCase):
+
+    '''A task may run the event loop, which delivers the next frame.'''
+
+    def test_the_task_is_started_once(self):
+        screen = Screen()
+        manager = manager_for(screen)
+        task = QTask(duration=0)
+        task.initialize = MagicMock(side_effect=screen.draw)
+        manager.register(task)
+        manager.register(QTask())
+        screen.draw()
+        task.initialize.assert_called_once()
+        self.assertIs(task.state, QTask.State.COMPLETED)
+
+
 class TestQTaskManagerSchedule(unittest.TestCase):
 
     def setUp(self):

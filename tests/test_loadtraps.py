@@ -8,7 +8,9 @@ from qtpy import QtWidgets
 
 from QHOT.lib.qsavefile import QSaveFile
 from QHOT.lib.tasks.qtask import QTask
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.tasks.loadtraps import LoadTraps
+from QHOT.traps import QTweezer
 
 try:
     from taskmanagers import attached
@@ -93,3 +95,22 @@ class TestLoadTrapsSerialization(unittest.TestCase):
 
 if __name__ == '__main__':  # pragma: no cover
     unittest.main()
+
+
+class TestAFileThatCannotBeUsed(unittest.TestCase):
+
+    '''The traps, and what can be undone, are left as they were.'''
+
+    def test_the_traps_are_kept(self):
+        overlay = QTrapOverlay()
+        overlay.addTweezer(1., 2.)
+        before = overlay.pattern()
+        good = QTweezer().toDict()
+        for bad in ([good, {'type': 'QTweezer', 'x': 1.}],
+                    [good, {'type': 'QNothing'}],
+                    {'settings': 1}):
+            with self.subTest(bad=bad):
+                with self.assertRaises((KeyError, TypeError)):
+                    overlay.fromList(bad)
+                self.assertEqual(overlay.pattern(), before)
+                self.assertTrue(overlay.undoStack.canUndo())

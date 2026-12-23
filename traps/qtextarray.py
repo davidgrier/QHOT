@@ -92,20 +92,18 @@ class QTextArray(QTrapGroup):
     # --- serialization ---
 
     def toDict(self) -> dict:
-        '''Serialize the parameters of the text, and not its letters.
+        '''Serialize the text, with its letters, to a plain dict.
 
-        The letter arrays are made again from ``text`` and ``separation``
-        when the group is created, so saving them as children as well
-        would put them in the pattern twice.  ``text`` is not a number
-        for the trap panel to edit, so it is added here.
+        The letters are saved because they need not be as ``text`` and
+        ``separation`` make them: the text may have been rotated.  ``text``
+        is not a number for the trap panel to edit, so it is added here.
 
         Returns
         -------
         dict
-            A dict with ``'type'``, the registered properties, ``'text'``
-            and, when the group is locked, ``'locked': True``.
+            The dict of ``QTrapGroup.toDict()``, with ``'text'``.
         '''
-        return {**QTrap.toDict(self), 'text': self._text}
+        return {**super().toDict(), 'text': self._text}
 
     # --- population ---
 

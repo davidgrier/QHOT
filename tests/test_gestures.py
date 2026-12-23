@@ -719,5 +719,43 @@ class TestToggleMark(unittest.TestCase):
         self.assertNotIn(t1, self.overlay._marked)
 
 
+class TestTheTrapGoesAway(unittest.TestCase):
+
+    '''A task, a shortcut or an undo takes the trap that the mouse holds.'''
+
+    def finish(self):
+        self.overlay.gestures.move(move(), point(9., 9.))
+        self.overlay.gestures.release(press())
+        self.assertFalse(self.overlay.undoStack.canUndo())
+
+    def test_the_traps_are_cleared_during_a_drag(self):
+        self.overlay = overlay_with(QTweezer(r=(5., 5., 0.)))
+        self.overlay.gestures.press(press(), point(5., 5.))
+        self.overlay.clearTraps()
+        self.finish()
+
+    def test_the_traps_are_cleared_during_a_rotation(self):
+        self.overlay = overlay_with(pair()[0])
+        self.overlay.gestures.press(press(modifiers=MOD.AltModifier),
+                                    point(4., 0.))
+        self.overlay.clearTraps()
+        self.finish()
+
+    def test_the_trap_is_undone_during_a_drag(self):
+        self.overlay = overlay_with()
+        self.overlay.addTweezer(5., 5.)
+        self.overlay.gestures.press(press(), point(5., 5.))
+        self.overlay.undoStack.undo()
+        self.finish()
+
+    def test_another_trap_that_goes_does_not_end_the_drag(self):
+        trap, other = QTweezer(r=(5., 5., 0.)), QTweezer(r=(50., 5., 0.))
+        self.overlay = overlay_with(trap, other)
+        self.overlay.gestures.press(press(), point(5., 5.))
+        self.overlay.removeTrap(other)
+        self.overlay.gestures.move(move(), point(9., 9.))
+        self.assertEqual(trap.x, 9.)
+
+
 if __name__ == '__main__':
     unittest.main()

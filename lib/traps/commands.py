@@ -19,6 +19,7 @@ else:
 
 from QHOT.lib.traps.qtrap import QTrap
 from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.grouping import Structure, restructure, structure
 
 if TYPE_CHECKING:
     from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
 
 __all__ = ('QUndoCommand QUndoStack '
            'AddTrapCommand RemoveTrapCommand '
-           'MoveCommand RotateCommand WheelCommand '
+           'MoveCommand RegroupCommand RotateCommand WheelCommand '
            'LockCommand PropertyCommand').split()
 
 _WHEEL_ID = 0x0001_C0DE  # must fit in Qt's int32 range
@@ -138,6 +139,54 @@ class MoveCommand(QUndoCommand):
     def undo(self) -> None:
         '''Restore the group to its origin.'''
         self._group.r = self._origin
+
+
+class RegroupCommand(QUndoCommand):
+
+    '''Undoable command to gather traps into a group, or to break one.
+
+    The command is pre-executed: the traps are already regrouped when the
+    command is pushed.  The first call to ``redo()`` is a no-op.
+
+    The same groups come back, not copies, so that the commands before
+    and after this one on the stack still find the traps that they act on.
+
+    Parameters
+    ----------
+    overlay : QTrapOverlay
+        The overlay that owns the traps.
+    text : str
+        What was done, as the Edit menu says it.
+    before : list[Structure]
+        How the traps were grouped, as returned by
+        :func:`~QHOT.lib.traps.grouping.structure`.
+    parent : QUndoCommand or None
+        Optional parent command.
+    '''
+
+    def __init__(self,
+                 overlay: QTrapOverlay,
+                 text: str,
+                 before: list[Structure],
+                 parent: QUndoCommand | None = None) -> None:
+        super().__init__(text, parent)
+        self._overlay = overlay
+        after = structure(overlay)
+        # only what changed: other traps may come and go in the meantime
+        self._before = [item for item in before if item not in after]
+        self._after = [item for item in after if item not in before]
+        self._first = True
+
+    def redo(self) -> None:
+        '''Regroup the traps again (no-op on first call).'''
+        if self._first:
+            self._first = False
+            return
+        restructure(self._overlay, self._before, self._after)
+
+    def undo(self) -> None:
+        '''Group the traps as they were.'''
+        restructure(self._overlay, self._after, self._before)
 
 
 class RotateCommand(QUndoCommand):
@@ -298,8 +347,10 @@ class PropertyCommand(QUndoCommand):
     This is what an edit in the trap panel is.  The command is not
     pre-executed: pushing it sets the property.
 
-    An array that is reshaped (``nx``, ``ny``) loses its mask, so the
-    command keeps the mask and puts it back when it undoes the edit.
+    An array that is reshaped (``nx``, ``separation``) makes its traps
+    again, and may lose its mask.  The command keeps both: undo puts back
+    the mask and the same traps, with the places, amplitudes and phases
+    that they had, and the commands before this one still find them.
 
     Parameters
     ----------
@@ -324,14 +375,38 @@ class PropertyCommand(QUndoCommand):
         self._before = getattr(trap, name)
         self._after = value
         self._mask = getattr(trap, 'mask', None)
+        self._members = list(trap)
+        self._remade: list[QTrap] | None = None     # by the first redo
+        self._center = trap.r
 
     def redo(self) -> None:
         '''Set the property to the new value.'''
         self._trap.setTrapProperty(self._name, self._after)
+        if self._remade is None:
+            self._remade = list(self._trap)
+        self._putBack(self._remade)
 
     def undo(self) -> None:
-        '''Set the property back, and the mask of an array with it.'''
+        '''Set the property back, and the mask and traps of an array.'''
         self._trap.setTrapProperty(self._name, self._before)
         trap: Any = self._trap      # an array has a mask, a trap has not
         if self._mask is not None and trap.mask is not self._mask:
             trap.mask = self._mask
+        self._putBack(self._members)
+
+    def _putBack(self, members: list[QTrap]) -> None:
+        '''Give an array these traps, unless it has them.
+
+        They were taken out when the array was at ``_center``, and go
+        where it is now: a task may have moved it since.
+        '''
+        trap: Any = self._trap
+        if list(trap) != members:
+            trap.reshaping.emit()
+            for member in list(trap):
+                trap.removeTrap(member)
+            for member in members:
+                member.r = member.r + trap.r - self._center
+            trap.addTrap(members)
+            trap.reshaped.emit()
+        self._center = trap.r

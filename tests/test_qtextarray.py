@@ -348,10 +348,10 @@ class TestSerialization(unittest.TestCase):
     def setUp(self):
         self.text = QTextArray(text='NY', separation=30., r=(300., 200., 0.))
 
-    def test_dict_has_the_text_and_no_children(self):
+    def test_dict_has_the_text_and_its_letters(self):
         d = self.text.toDict()
         self.assertEqual(d['text'], 'NY')
-        self.assertNotIn('children', d)
+        self.assertEqual([c['char'] for c in d['children']], ['N', 'Y'])
 
     def test_dict_records_a_lock(self):
         self.text.locked = True
@@ -380,6 +380,19 @@ class TestInMenu(unittest.TestCase):
     def test_importable(self):
         from QHOT.traps import QTextArray as TA
         self.assertIsNotNone(TA)
+
+
+class TestSavedAsItIs(unittest.TestCase):
+
+    def test_a_rotated_text_comes_back_rotated(self):
+        from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
+        text = QTextArray(text='NY', r=(300., 200., 0.))
+        text.rotate(0.5, text.snapshot())
+        overlay, other = QTrapOverlay(), QTrapOverlay()
+        overlay.addTrap(text)
+        other.fromList(overlay.toList())
+        self.assertEqual(other.pattern(), overlay.pattern())
+        self.assertEqual(next(iter(other)).text, 'NY')
 
 
 if __name__ == '__main__':

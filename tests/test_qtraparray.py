@@ -1,8 +1,11 @@
 '''Unit tests for QTrapArray.'''
+import json
 import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
 from QHOT.lib.traps.qtrapgroup import QTrapGroup  # must precede traps imports
+from QHOT.lib.traps.grouping import break_group
+from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.traps.qtraparray import QTrapArray
 from QHOT.traps.qtweezer import QTweezer
 
@@ -474,9 +477,9 @@ class TestToDict(unittest.TestCase):
         arr = QTrapArray(shape=(3, 2), separation=40.)
         self.assertEqual(arr.toDict()['type'], 'QTrapArray')
 
-    def test_no_children_key(self):
+    def test_the_traps_are_saved(self):
         arr = QTrapArray(shape=(3, 2), separation=40.)
-        self.assertNotIn('children', arr.toDict())
+        self.assertEqual(len(arr.toDict()['children']), 6)
 
     def test_shape_in_settings(self):
         arr = QTrapArray(shape=(3, 2), separation=40.)
@@ -578,6 +581,50 @@ class TestSeed(unittest.TestCase):
     def test_the_seed_is_in_the_file(self):
         self.assertEqual(
             QTrapArray(shape=(2, 2), fuzz=5., seed=11).toDict()['seed'], 11)
+
+
+class TestSavedAsItIs(unittest.TestCase):
+
+    '''A saved array comes back as it was, not as it was first made.'''
+
+    def setUp(self):
+        self.array = QTrapArray(r=(300., 240., 5.), shape=(3, 2))
+        self.overlay = QTrapOverlay()
+        self.overlay.addTrap(self.array)
+
+    def assertComesBack(self):
+        saved = json.loads(json.dumps(self.overlay.toList()))
+        other = QTrapOverlay()
+        other.fromList(saved)
+        self.assertEqual(other.pattern(), self.overlay.pattern())
+        return other
+
+    def test_its_phases(self):
+        self.assertComesBack()
+
+    def test_rotated(self):
+        self.array.rotate(0.3, self.array.snapshot())
+        self.assertComesBack()
+
+    def test_with_an_amplitude_of_one_trap_changed(self):
+        next(self.array.leaves()).amplitude = 0.3
+        self.assertComesBack()
+
+    def test_with_a_trap_taken_out(self):
+        break_group(self.overlay, next(self.array.leaves()))
+        self.assertEqual(len(list(self.assertComesBack().leaves())), 6)
+
+    def test_a_file_without_the_traps_is_still_read(self):
+        saved = self.array.toDict()
+        del saved['children']       # as QHOT 2.6 wrote it
+        self.overlay.fromList([saved])
+        (loaded,) = self.overlay
+        np.testing.assert_allclose(positions(loaded), positions(self.array))
+
+    def test_a_loaded_array_can_be_reshaped(self):
+        (loaded,) = self.assertComesBack()
+        loaded.nx = 5
+        self.assertEqual(len(loaded), 10)
 
 
 if __name__ == '__main__':

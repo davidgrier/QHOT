@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from qtpy import QtCore, QtGui, QtTest, QtWidgets
 from QVideo.cameras import chooser
+from QVideo.dvr import formats
 
 from QHOT.lib import QSLM
 from QHOT.lib.qhotscreen import QHOTScreen
@@ -1067,6 +1068,67 @@ class TestTheFileBesideAVideo(WindowCase):
         self.record(filename=mine, frames=3)
         self.assertEqual(self.dvr.filename, mine)
         self.assertTrue(Path(mine).with_suffix('.toml').exists())
+
+
+class TestRecordingInAQueue(WindowCase):
+
+    '''The tasks that record, on the real recorder, camera and window.'''
+
+    def setUp(self):
+        super().setUp()
+        self.manager = self.window.manager
+        self.dvr = self.window.dvr
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.video = Path(folder.name) / 'run.mkv'
+        self.addCleanup(self.window._offerVideoName)
+        self.addCleanup(self.manager.clear)
+        self.addCleanup(self.dvr.recorder.stop)
+        self.failed = QtTest.QSignalSpy(self.manager.failed)
+
+    def run_queue(self, *tasks):
+        self.manager.load(list(tasks))
+        self.manager.pause(False)
+        self.assertTrue(wait_for(
+            lambda: self.manager.paused or len(self.failed)))
+        self.assertEqual(len(self.failed), 0)
+
+    def assertRecorded(self):
+        self.assertFalse(self.dvr.recorder.isRecording())
+        self.assertGreater(len(formats.openVideo(str(self.video))), 5)
+
+    def test_start_and_stop(self):
+        self.run_queue(
+            dict(type='StartRecording', filename=str(self.video)),
+            dict(type='Delay', frames=10),
+            dict(type='StopRecording'))
+        self.assertRecorded()
+
+    def test_record(self):
+        self.run_queue(
+            dict(type='Record', filename=str(self.video), nframes=10))
+        self.assertRecorded()
+
+    def test_the_record_button(self):
+        self.dvr.filename = str(self.video)
+        self.dvr.recordButton.click()
+        QtTest.QTest.qWait(500)
+        self.dvr.stopButton.click()
+        wait_for(lambda: not self.dvr.recorder.isRecording())
+        self.assertRecorded()
+
+    def test_the_status_bar_says_why_a_queue_failed(self):
+        self.manager.load([dict(type='LoadTraps', filename='/none.json')])
+        self.manager.pause(False)
+        self.assertTrue(wait_for(lambda: len(self.failed)))
+        self.assertIn('/none.json', self.window.statusBar().currentMessage())
+
+
+class TestTheSLMChangesSize(WindowCase):
+
+    def test_the_user_is_told_and_the_program_goes_on(self):
+        self.window._showHologram(np.zeros((3, 4), np.uint8))
+        self.assertIn('SLM', self.window.statusBar().currentMessage())
 
 
 class TestTheTasksMenu(WindowCase):

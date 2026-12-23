@@ -56,10 +56,11 @@ with Ctrl+Z / Cmd+Z; so is an edit in the Traps tab
 plain ``dict`` containing a ``'type'`` key (the class name), all registered
 properties, and ``'locked': True`` when the trap is locked (omitted otherwise
 to keep JSON compact).  :class:`~QHOT.lib.traps.qtrapgroup.QTrapGroup` adds a
-``'children'`` list; :class:`~QHOT.traps.qtraparray.QTrapArray` overrides
-this to omit the auto-generated children and instead stores the ``mask`` and,
-if it has random displacements (``fuzz``), their ``seed``, so that a loaded
-array is the array that was saved.  ``QTrapOverlay.toList()`` and
+``'children'`` list; :class:`~QHOT.traps.qtraparray.QTrapArray` adds the
+``mask`` and, if it has random displacements (``fuzz``), their ``seed``, with
+which it makes its traps again when it is reshaped.  The children of an array
+are saved as well, because it may have been rotated, or a trap changed or
+taken out, so that a loaded array is the array that was saved.  ``QTrapOverlay.toList()`` and
 ``fromList()`` make and read the list of these dicts, which
 :class:`~QHOT.lib.qjsondocument.QJsonDocument` writes and reads as a JSON
 array.
@@ -81,6 +82,10 @@ onto the overlay's ``QUndoStack``:
        it is removed, so that undo restores all of it.
    * - ``MoveCommand``
      - Move a trap or group (pre-executed; first redo is a no-op).
+   * - ``RegroupCommand``
+     - Gather traps into a group, or break one (pre-executed).  The same
+       groups come back, not copies, so that the other commands still find
+       them.
    * - ``RotateCommand``
      - Rotate a group (pre-executed; stores before/after position snapshots).
    * - ``WheelCommand``
@@ -91,8 +96,8 @@ onto the overlay's ``QUndoStack``:
        a toggle.
    * - ``PropertyCommand``
      - Set a registered property of a trap or group: an edit in the Traps
-       tab.  Not pre-executed.  Undoing a reshape of an array gives its
-       mask back.
+       tab.  Not pre-executed.  Undoing a reshape of an array gives it
+       back its mask and the same traps.
 
 New trap types are registered automatically via
 :meth:`QTrap.__init_subclass__ <QHOT.lib.traps.qtrap.QTrap.__init_subclass__>`,

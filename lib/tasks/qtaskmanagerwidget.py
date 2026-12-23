@@ -322,7 +322,9 @@ class QTaskManagerWidget(QtWidgets.QWidget):
         '''Repopulate all display elements from the manager state.'''
         manager = self._manager
         has_schedule = manager is not None and bool(manager.scheduled)
-        self._playButton.setEnabled(has_schedule)
+        # after a failure there is nothing to play until Stop rewinds
+        self._playButton.setEnabled(manager is not None and bool(
+            manager.activeRaw or manager.background))
         self._stopButton.setEnabled(has_schedule)
         self._clearButton.setEnabled(manager is not None)
 

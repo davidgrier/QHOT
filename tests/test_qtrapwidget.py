@@ -411,5 +411,31 @@ class TestQTrapWidgetDuplicateLeaf(unittest.TestCase):
             sum(1 for k in self.widget._trapWidgets if k is self.t1), 1)
 
 
+class TestNumbersOfTheLocale(unittest.TestCase):
+
+    '''A number is typed as the user's country writes it.'''
+
+    def typed(self, text, country):
+        before = QtCore.QLocale()
+        QtCore.QLocale.setDefault(QtCore.QLocale(country))
+        self.addCleanup(QtCore.QLocale.setDefault, before)
+        edit = QTrapPropertyEdit('x', 100.)
+        edited = QtTest.QSignalSpy(edit.propertyChanged)
+        edit.selectAll()
+        QtTest.QTest.keyClicks(edit, text)
+        QtTest.QTest.keyClick(edit, QtCore.Qt.Key.Key_Return)
+        self.assertEqual(len(edited), 1)
+        return edited[0][1], edit.text()
+
+    def test_a_decimal_point(self):
+        self.assertEqual(self.typed('12.5', 'en_US'), (12.5, '12.50'))
+
+    def test_a_decimal_comma(self):
+        self.assertEqual(self.typed('-12,5', 'de_DE'), (-12.5, '-12,50'))
+
+    def test_a_comma_between_the_thousands_is_not_taken(self):
+        self.assertEqual(self.typed('1,234', 'en_US'), (1234., '1234.00'))
+
+
 if __name__ == '__main__':
     unittest.main()

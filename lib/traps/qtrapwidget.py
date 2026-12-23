@@ -19,7 +19,9 @@ class QTrapPropertyEdit(QtWidgets.QLineEdit):
 
     Displays a right-aligned, fixed-width line edit with a double
     validator.  Emits ``propertyChanged(name, value)`` when the user
-    commits a new value with Return or focus-loss.
+    commits a new value with Return or focus-loss.  Numbers are shown and
+    read as the locale of the user writes them (``12.5`` or ``12,5``),
+    without separators between the thousands.
 
     Parameters
     ----------
@@ -91,6 +93,12 @@ class QTrapPropertyEdit(QtWidgets.QLineEdit):
         max_len = 1 + 5 + (1 + self.decimals if self.decimals > 0 else 0)
         self.setMaxLength(max_len)
         v = QtGui.QDoubleValidator()
+        locale = self.locale()
+        option = QtCore.QLocale.NumberOption
+        locale.setNumberOptions(option.OmitGroupSeparator
+                                | option.RejectGroupSeparator)
+        self.setLocale(locale)
+        v.setLocale(locale)
         v.setDecimals(self.decimals)
         v.setNotation(QtGui.QDoubleValidator.Notation.StandardNotation)
         self.setValidator(v)
@@ -101,7 +109,7 @@ class QTrapPropertyEdit(QtWidgets.QLineEdit):
 
     def format(self, value: float) -> str:
         '''Format a float with the configured decimal places.'''
-        return f'{value:.{self.decimals}f}'
+        return self.locale().toString(float(value), 'f', self.decimals)
 
     @QtCore.Slot()
     def updateValue(self) -> None:
@@ -113,7 +121,7 @@ class QTrapPropertyEdit(QtWidgets.QLineEdit):
         '''
         if self.text() == self.format(self._value):
             return
-        new_value = float(self.text())
+        new_value, _ = self.locale().toDouble(self.text())
         if new_value == self._value:
             return
         self.value = new_value

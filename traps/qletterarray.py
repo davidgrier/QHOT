@@ -200,7 +200,7 @@ class QLetterArray(QTrapArray):
         r = (d['x'], d['y'], d['z'])
         mask = d.get('mask')
         kwargs = {k: v for k, v in d.items()
-                  if k not in ('type', 'x', 'y', 'z', 'mask')}
+                  if k not in ('type', 'x', 'y', 'z', 'mask', 'children')}
         obj = cls(r=r, **kwargs)
         if mask is not None:
             obj.mask = np.array(mask, dtype=bool)

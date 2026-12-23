@@ -76,6 +76,9 @@ class QTaskManager(QtCore.QObject):
     #: pause state changes.  Connect widgets to this signal and call
     #: their refresh method to stay up to date.
     changed = QtCore.Signal()
+    #: Emitted, after ``changed``, with what to tell the user when a task
+    #: fails by itself (not when the user stops it).
+    failed = QtCore.Signal(str)
 
     #: The resources that the manager gives to its tasks.
     RESOURCES = ('overlay', 'cgh', 'dvr', 'save', 'image')
@@ -100,6 +103,7 @@ class QTaskManager(QtCore.QObject):
         self._current: QTask | None = None
         self._currentStepped = False
         self._paused = False
+        self._stepping = False
 
     # ------------------------------------------------------------------
     # Public read-only properties
@@ -404,17 +408,23 @@ class QTaskManager(QtCore.QObject):
 
         Connect this to the signal that says that a frame has been shown,
         such as ``QHOTScreen.newFrame``.  Nothing happens while the
-        manager is paused.
+        manager is paused, or if a step is still going on: starting a
+        recording runs the event loop, which delivers the next frame, and
+        that frame would start the same task again.
         '''
-        if self._paused:
+        if self._paused or self._stepping:
             return
-        if self._current is not None:
-            if not self._currentStepped:
-                self._currentStepped = True
-                self.changed.emit()   # task moves from queue to active display
-            self._current._step()
-        for task in list(self._background):
-            task._step()
+        self._stepping = True
+        try:
+            if self._current is not None:
+                if not self._currentStepped:
+                    self._currentStepped = True
+                    self.changed.emit()   # from the queue to the active task
+                self._current._step()
+            for task in list(self._background):
+                task._step()
+        finally:
+            self._stepping = False
 
     @QtCore.Slot()
     def _onBlockingFinished(self) -> None:
@@ -429,10 +439,13 @@ class QTaskManager(QtCore.QObject):
         logger.error(f'Blocking task {type(task).__name__} '
                      f'failed ({reason}); clearing pending tasks')
         self._queue.clear()
-        if self._current is task:
+        failed = self._current is task
+        if failed:
             self._current = None
             self._currentStepped = False
         self.changed.emit()
+        if failed:
+            self.failed.emit(f'{type(task).__name__} failed: {reason}')
 
     @QtCore.Slot()
     def _onBackgroundFinished(self) -> None:
@@ -447,9 +460,12 @@ class QTaskManager(QtCore.QObject):
         task = cast(QTask, self.sender())
         logger.error(f'Background task {type(task).__name__} '
                      f'failed: {reason}')
-        if task in self._background:
+        failed = task in self._background
+        if failed:
             self._background.remove(task)
         self.changed.emit()
+        if failed:
+            self.failed.emit(f'{type(task).__name__} failed: {reason}')
 
     # ------------------------------------------------------------------
     # Private helpers
@@ -463,18 +479,18 @@ class QTaskManager(QtCore.QObject):
     def _abortActiveAndBackground(self, reason: str) -> None:
         '''Abort the active and all background tasks.
 
-        Clears ``_queue`` first so that ``_onBlockingFailed`` (which
-        fires synchronously inside ``abort()``) finds an already-empty
-        queue and treats the abort as a no-op to the schedule.
+        The manager lets go of the tasks first, so that the slots that
+        hear of a failure (synchronously, inside ``abort()``) do not take
+        this for a task that failed by itself.
         '''
+        current, self._current = self._current, None
+        background, self._background = self._background, []
         self._queue.clear()
-        if self._current is not None:
-            self._current.abort(reason)
-        for task in list(self._background):
-            task.abort(reason)
-        self._background.clear()
-        self._current = None
         self._currentStepped = False
+        if current is not None:
+            current.abort(reason)
+        for task in background:
+            task.abort(reason)
 
     def _resetToStart(self) -> None:
         '''Reset every scheduled task to PENDING and activate the first.

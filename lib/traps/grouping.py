@@ -20,10 +20,71 @@ if TYPE_CHECKING:
     from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 
 
-__all__ = 'group_within break_group'.split()
+__all__ = 'Structure structure restructure group_within break_group'.split()
 
 
-def group_within(overlay: QTrapOverlay, rect: QtCore.QRectF) -> None:
+#: A top-level trap or group, and the structures of its members.
+Structure = tuple[QTrap, tuple]
+
+
+def structure(overlay: QTrapOverlay) -> list[Structure]:
+    '''Return how the traps of an overlay are grouped.
+
+    A plain value, which a later change of the groups does not alter:
+    undoing the change goes back to it (:func:`restructure`).
+    '''
+    return [_structureOf(item) for item in overlay]
+
+
+def _structureOf(trap: QTrap) -> Structure:
+    members = trap if isinstance(trap, QTrapGroup) else ()
+    return trap, tuple(_structureOf(member) for member in members)
+
+
+def restructure(overlay: QTrapOverlay,
+                before: list[Structure],
+                after: list[Structure]) -> None:
+    '''Put items of the overlay in the place of others with the same traps.
+
+    ``trapRemoved`` is emitted for each item of *before*, and
+    ``trapAdded`` for each item of *after*.  The marks are cleared.
+
+    Parameters
+    ----------
+    overlay : QTrapOverlay
+        The overlay whose traps are regrouped.
+    before, after : list[Structure]
+        The top-level items that go, and those that take their place.
+    '''
+    for item, _ in before:
+        overlay.unmark(item)
+        overlay.trapRemoved.emit(item)
+    for item in before:
+        _takeApart(item)
+    for item in after:
+        _assemble(item).setParent(overlay)
+    overlay.refresh()
+    for item, _ in after:
+        overlay.trapAdded.emit(item)
+
+
+def _takeApart(item: Structure) -> None:
+    '''Take a trap out of what holds it, and its members out of it.'''
+    trap, members = item
+    trap.setParent(None)
+    for member in members:
+        _takeApart(member)
+
+
+def _assemble(item: Structure) -> QTrap:
+    '''Give a group its members back, at any depth, and return it.'''
+    trap, members = item
+    for member in members:
+        _assemble(member).setParent(trap)
+    return trap
+
+
+def group_within(overlay: QTrapOverlay, rect: QtCore.QRectF) -> bool:
     '''Group the top-level traps and groups that lie within a rectangle.
 
     A group is included only if all of its traps are inside *rect*: a
@@ -41,10 +102,15 @@ def group_within(overlay: QTrapOverlay, rect: QtCore.QRectF) -> None:
         The overlay whose traps are grouped.
     rect : QRectF
         The rubber band, in the coordinates of the overlay.
+
+    Returns
+    -------
+    bool
+        ``True`` if there is a new group.
     '''
     items = [item for item in overlay if item.isWithin(rect)]
     if len(items) < 2:
-        return
+        return False
     for item in items:
         overlay.unmark(item)
         overlay.trapRemoved.emit(item)
@@ -53,6 +119,7 @@ def group_within(overlay: QTrapOverlay, rect: QtCore.QRectF) -> None:
     group.addTrap(items)
     overlay.refresh()
     overlay.trapAdded.emit(group)
+    return True
 
 
 def break_group(overlay: QTrapOverlay, trap: QTrap) -> bool:

@@ -40,7 +40,8 @@ Repository = "https://github.com/davidgrier/QHOT"
 Issues = "https://github.com/davidgrier/QHOT/issues"
 
 [project.optional-dependencies]
-pyqt5 = ["PyQt5>=5.15"]
+# PyQt5 5.15.12 crashes when a QApplication is made
+pyqt5 = ["PyQt5>=5.15,!=5.15.12"]
 pyqt6 = ["PyQt6"]
 dev = ["pytest", "pytest-cov"]
 docs = [

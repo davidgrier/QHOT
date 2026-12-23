@@ -32,7 +32,8 @@ in real time using a live camera feed.
 ## Requirements
 
 - Python 3.11+
-- A Qt binding: PyQt6 (the one QHOT runs on) or PyQt5 ≥ 5.15
+- A Qt binding: PyQt6 (the one QHOT runs on) or PyQt5 ≥ 5.15 (not 5.15.12,
+  which crashes when the program starts)
 - qtpy ≥ 2.0
 - pyqtgraph ≥ 0.13
 - numpy ≥ 1.24

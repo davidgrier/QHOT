@@ -8,6 +8,11 @@
   which has no backends of their own for Basler, IDS, MATRIX VISION and Allied
   Vision cameras.  Use `-g`, which is for any GenICam camera.
 
+### Fixed
+
+- **`QHOT[pyqt5]` no longer installs PyQt5 5.15.12**, which crashes when the
+  program starts.
+
 ## [2.6.0] — 2026-12-20
 
 The program is organized as QVideo is: a module is named for its class, `Q`

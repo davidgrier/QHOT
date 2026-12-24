@@ -1,9 +1,13 @@
 '''A dot-matrix character made of tweezers.'''
 from __future__ import annotations
 
-import numpy as np
+from typing import cast
 
-from QHOT.traps.qtraparray import QTrapArray
+import numpy as np
+import numpy.typing as npt
+
+from QHOT.lib.traps.qtraplattice import QTrapLattice
+from .qtweezer import QTweezer
 
 
 # 7-row x 5-column dot-matrix font.
@@ -94,35 +98,31 @@ def _char_positions(char: str) -> list[tuple[int, int]]:
             if bits & (1 << (4 - col))]
 
 
-def _char_mask(char: str) -> np.ndarray:
-    '''Return a (5, 7) boolean mask for the given character.
+def _char_of(mask: npt.ArrayLike) -> str:
+    '''Return the character whose lit dots are ``True`` in a (5, 7) mask.
 
-    Index [col, row] is True when the dot at that position is lit.
+    A mask that no character has gives a space.
     '''
-    mask = np.zeros((5, 7), dtype=bool)
-    for col, row in _char_positions(char):
-        mask[col, row] = True
-    return mask
+    lit = [(col, row) for col, row in np.argwhere(mask).tolist()]
+    return next((char for char in _FONT
+                 if sorted(_char_positions(char)) == lit), ' ')
 
 
-class QLetterArray(QTrapArray):
+class QLetterArray(QTrapLattice):
 
     '''Single dot-matrix character rendered as optical tweezers.
 
-    A specialization of ``QTrapArray`` with a fixed 5-column × 7-row
-    grid and a mask derived from the dot-matrix font.  Each lit dot
-    becomes one ``QTweezer``; blank dots produce no trap.
+    Each lit dot of a character of 5 columns and 7 rows becomes one
+    ``QTweezer``; blank dots produce no trap.  The center of the 5 x 7 cell
+    is the position of the group.
 
     Characters A-Z, a-z, 0-9 and space are supported.  Upper- and
     lower-case letters use distinct glyphs.  Unrecognized characters
     are rendered as spaces.
 
-    The ``nx`` and ``ny`` properties are fixed at 5 and 7 and are not
-    exposed to ``QTrapWidget``.  Only ``separation`` is registered.
-
     Inherits
     --------
-    QHOT.traps.qtraparray
+    QHOT.lib.traps.qtraplattice
 
     Parameters
     ----------
@@ -131,12 +131,12 @@ class QLetterArray(QTrapArray):
     separation : float
         Center-to-center dot spacing [pixels].  Default: ``40.``.
     *args, **kwargs
-        Forwarded to ``QTrapArray``.
+        Forwarded to ``QTrapLattice``.
 
     Attributes
     ----------
     char : str
-        Current character.  Setting this updates the mask and repopulates.
+        Current character.  Setting this makes the tweezers again.
     separation : float
         Dot spacing [pixels].  Registered property.
     '''
@@ -146,19 +146,13 @@ class QLetterArray(QTrapArray):
                  char: str = 'A',
                  separation: float = 40.,
                  **kwargs) -> None:
+        super().__init__(*args, separation=separation, **kwargs)
         self._char = str(char)
-        super().__init__(*args,
-                         shape=(5, 7),
-                         separation=separation,
-                         mask=_char_mask(char),
-                         **kwargs)
+        self._populate()
 
     def _registerProperties(self) -> None:
         super()._registerProperties()
-        # nx, ny, and fuzz are not meaningful for a fixed-shape letter cell.
-        self.properties.pop('nx', None)
-        self.properties.pop('ny', None)
-        self.properties.pop('fuzz', None)
+        self.registerProperty('separation', decimals=1, tooltip=True)
 
     @property
     def char(self) -> str:
@@ -168,13 +162,26 @@ class QLetterArray(QTrapArray):
     @char.setter
     def char(self, char: str) -> None:
         self._char = str(char)
-        self.mask = _char_mask(char)  # triggers _repopulate via mask.setter
+        self._repopulate()
+
+    def _populate(self) -> None:
+        '''Create a tweezer at each lit dot, centered on the group.'''
+        cx, cy, cz = self._r
+        self.addTrap([QTweezer(r=(cx + self._separation * (col - 2),
+                                  cy + self._separation * (row - 3),
+                                  cz))
+                      for col, row in sorted(_char_positions(self._char))])
 
     def toDict(self) -> dict:
-        '''Serialize the array, and the character that its mask draws.
+        '''Serialize the letter, with its traps, to a plain dict.
 
         ``char`` is not a number for the trap panel to edit, so it is
-        added to the parameters and the mask that ``QTrapArray`` saves.
+        added here.
+
+        Returns
+        -------
+        dict
+            The dict of ``QTrapGroup.toDict()``, with ``'char'``.
         '''
         return {**super().toDict(), 'char': self._char}
 
@@ -182,29 +189,23 @@ class QLetterArray(QTrapArray):
     def fromDict(cls, d: dict) -> QLetterArray:
         '''Reconstruct a QLetterArray from a serialized dict.
 
-        Overrides ``QTrapArray.fromDict`` because ``QLetterArray``
-        fixes ``shape`` at (5, 7) and does not serialize ``nx`` or
-        ``ny``.  The mask is applied after construction so it is not
-        passed directly to the constructor.
-
         Parameters
         ----------
         d : dict
-            A dict as produced by ``QTrapArray.toDict()``.
+            A dict as produced by ``QLetterArray.toDict()``.  Older versions
+            of QHOT also saved the ``'mask'`` of the lit dots, and the first
+            of them saved it without the character.
 
         Returns
         -------
         QLetterArray
             A new instance initialized from ``d``.
         '''
-        r = (d['x'], d['y'], d['z'])
-        mask = d.get('mask')
-        kwargs = {k: v for k, v in d.items()
-                  if k not in ('type', 'x', 'y', 'z', 'mask', 'children')}
-        obj = cls(r=r, **kwargs)
+        d = dict(d)
+        mask = d.pop('mask', None)
         if mask is not None:
-            obj.mask = np.array(mask, dtype=bool)
-        return obj
+            d.setdefault('char', _char_of(mask))
+        return cast(QLetterArray, super().fromDict(d))
 
     @classmethod
     def example(cls) -> None:  # pragma: no cover

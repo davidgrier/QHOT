@@ -67,7 +67,7 @@ class QRingTrap(QTrap):
     @radius.setter
     def radius(self, radius: float) -> None:
         self._radius = float(radius)
-        self.structureChanged.emit()
+        self.changed.emit()
 
     @property
     def ell(self) -> float:
@@ -77,7 +77,7 @@ class QRingTrap(QTrap):
     @ell.setter
     def ell(self, ell: float) -> None:
         self._ell = float(ell)
-        self.structureChanged.emit()
+        self.changed.emit()
 
 
 if __name__ == '__main__':  # pragma: no cover

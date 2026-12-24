@@ -16,6 +16,9 @@ Trap infrastructure
 .. automodule:: QHOT.lib.traps.qtrapgroup
    :members:
 
+.. automodule:: QHOT.lib.traps.qtraplattice
+   :members:
+
 .. automodule:: QHOT.lib.traps.qtrapoverlay
    :members:
 

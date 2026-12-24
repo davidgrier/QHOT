@@ -3,8 +3,8 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets, QtTest
 from QHOT.lib.traps.qtrapgroup import QTrapGroup  # must precede traps imports
-from QHOT.traps.qtraparray import QTrapArray
-from QHOT.traps.qletterarray import QLetterArray, _FONT, _char_positions, _char_mask
+from QHOT.lib.traps.qtraplattice import QTrapLattice
+from QHOT.traps.qletterarray import QLetterArray, _FONT, _char_positions
 from QHOT.traps.qtweezer import QTweezer
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -30,7 +30,7 @@ class TestInit(unittest.TestCase):
 
     def test_is_qtraparray(self):
         la = QLetterArray()
-        self.assertIsInstance(la, QTrapArray)
+        self.assertIsInstance(la, QTrapLattice)
 
     def test_is_qtrapgroup(self):
         la = QLetterArray()
@@ -39,21 +39,6 @@ class TestInit(unittest.TestCase):
     def test_kwargs_forwarded(self):
         la = QLetterArray(r=(10., 20., 5.))
         np.testing.assert_array_almost_equal(la.r, [10., 20., 5.])
-
-
-class TestShape(unittest.TestCase):
-
-    def test_nx_is_five(self):
-        la = QLetterArray(char='A')
-        self.assertEqual(la.nx, 5)
-
-    def test_ny_is_seven(self):
-        la = QLetterArray(char='A')
-        self.assertEqual(la.ny, 7)
-
-    def test_shape_is_5x7(self):
-        la = QLetterArray(char='Z')
-        self.assertEqual(la.shape, (5, 7))
 
 
 class TestDotCount(unittest.TestCase):
@@ -78,31 +63,6 @@ class TestDotCount(unittest.TestCase):
         la = QLetterArray(char='A')
         for trap in la.leaves():
             self.assertIsInstance(trap, QTweezer)
-
-
-class TestMask(unittest.TestCase):
-
-    def test_mask_shape_is_5x7(self):
-        la = QLetterArray(char='A')
-        self.assertEqual(la.mask.shape, (5, 7))
-
-    def test_mask_matches_char_positions(self):
-        la = QLetterArray(char='N')
-        expected = _char_mask('N')
-        np.testing.assert_array_equal(la.mask, expected)
-
-    def test_space_mask_all_false(self):
-        la = QLetterArray(char=' ')
-        self.assertFalse(la.mask.any())
-
-    def test_mask_dot_count_matches_leaves(self):
-        for char in 'NYU nyu 0':
-            la = QLetterArray(char=char)
-            self.assertEqual(
-                la.mask.sum(),
-                len(list(la.leaves())),
-                msg=f'char={char!r}',
-            )
 
 
 class TestRegisteredProperties(unittest.TestCase):
@@ -141,11 +101,6 @@ class TestCharSetter(unittest.TestCase):
         la.char = 'N'
         self.assertEqual(len(list(la.leaves())), len(_char_positions('N')))
 
-    def test_char_setter_updates_mask(self):
-        la = QLetterArray(char='A')
-        la.char = 'N'
-        np.testing.assert_array_equal(la.mask, _char_mask('N'))
-
     def test_lowercase_char_accepted(self):
         la = QLetterArray(char='n')
         self.assertEqual(la.char, 'n')
@@ -161,9 +116,6 @@ class TestCharSetter(unittest.TestCase):
 class TestCentering(unittest.TestCase):
 
     def test_grid_centered_on_group_r(self):
-        # For a full grid (no masking), centroid of dots equals group center.
-        # Pick a char with roughly uniform dot distribution for a clean test:
-        # we use the mask directly rather than a specific char.
         la = QLetterArray(char='H', separation=10., r=(50., 60., 0.))
         positions = np.array([t.r for t in la.leaves()])
         # The geometric grid center equals la.r:
@@ -229,6 +181,29 @@ class TestSerialization(unittest.TestCase):
         self.assertEqual(loaded.char, 'N')
         self.assertEqual(len(list(loaded.leaves())),
                          len(list(letter.leaves())))
+
+    def test_a_file_of_an_older_version_gives_the_same_letter(self):
+        # Older versions saved the mask of the lit dots, the first of
+        # them without the character.
+        for char in _FONT:
+            letter = QLetterArray(char=char, r=(50., 60., 0.))
+            mask = [[(col, row) in _char_positions(char)
+                     for row in range(7)] for col in range(5)]
+            old = {**letter.toDict(), 'mask': mask}
+            for saved in (old, {k: v for k, v in old.items()
+                                if k != 'char'}):
+                loaded = QLetterArray.fromDict(saved)
+                self.assertEqual(
+                    [tuple(trap.r) for trap in loaded.leaves()],
+                    [tuple(trap.r) for trap in letter.leaves()],
+                    msg=f'char={char!r}')
+                self.assertEqual(loaded.char, char)
+
+    def test_loading_leaves_the_dict_as_it_was(self):
+        saved = {**QLetterArray().toDict(), 'mask': [[True] * 7] * 5}
+        before = dict(saved)
+        QLetterArray.fromDict(saved)
+        self.assertEqual(saved, before)
 
 
 class TestInMenu(unittest.TestCase):

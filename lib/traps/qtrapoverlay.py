@@ -12,6 +12,7 @@ from pyqtgraph import mkBrush
 from QHOT.lib.traps.commands import QUndoStack  # re-exported from commands
 from QHOT.lib.traps.qtrap import QTrap
 from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtraplattice import QTrapLattice
 from QHOT.lib.traps.gestures import Gestures
 from QHOT.lib.traps.trapspec import TrapSpec
 from QHOT.lib.traps.commands import AddTrapCommand, PropertyCommand
@@ -94,7 +95,7 @@ class QTrapOverlay(ScatterPlotItem):
         super().__init__(*args, size=size, **kwargs)
         self._spots: dict[QTrap, int] = {}      # leaf: index of its spot
         self._watched: set[QTrapGroup] = set()  # top-level groups followed
-        self._arrays: set[QTrapGroup] = set()   # groups that reshape
+        self._arrays: set[QTrapLattice] = set()  # groups that reshape
         self._marked: set[QTrap] = set()
         self._undoStack = QUndoStack()
         self.gestures = Gestures(self)
@@ -201,7 +202,8 @@ class QTrapOverlay(ScatterPlotItem):
         leaves = list(self.leaves())
         top = {item for item in self if isinstance(item, QTrapGroup)}
         groups = list(self._groups())
-        arrays = {group for group in groups if hasattr(group, 'reshaping')}
+        arrays = {group for group in groups
+                  if isinstance(group, QTrapLattice)}
         spots = self._spots.keys()
         self._track(spots, leaves, 'changed', self._onTrapChanged)
         self._track(self._watched, top, 'changed', self._onGroupChanged)
@@ -238,22 +240,6 @@ class QTrapOverlay(ScatterPlotItem):
             yield group
             pending += [child for child in group
                         if isinstance(child, QTrapGroup)]
-
-    def _addTrap(self, traps: QTrap) -> None:
-        '''Add a trap or a group to the overlay (internal).
-
-        It becomes a Qt child of the overlay, the spots are made again, and
-        ``trapAdded`` is emitted.  :meth:`addTrap` calls it, which is what
-        the undo commands do.
-
-        Parameters
-        ----------
-        traps : QTrap
-            A single trap or a group.
-        '''
-        traps.setParent(self)
-        self.refresh()
-        self.trapAdded.emit(traps)
 
     def addTrap(self, traps: QTrap | list[QTrap]) -> None:
         '''Add a trap or a group, or a list of them, to the overlay.

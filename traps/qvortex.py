@@ -56,7 +56,7 @@ class QVortex(QTrap):
     @ell.setter
     def ell(self, ell: int) -> None:
         self._ell = int(ell)
-        self.structureChanged.emit()
+        self.changed.emit()
 
 
 if __name__ == '__main__':  # pragma: no cover

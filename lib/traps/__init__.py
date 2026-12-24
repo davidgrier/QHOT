@@ -8,10 +8,11 @@ if TYPE_CHECKING:
                            RemoveTrapCommand, RotateCommand, WheelCommand)
     from .qtrap import QTrap
     from .qtrapgroup import QTrapGroup
+    from .qtraplattice import QTrapLattice
     from .qtrapmenu import QTrapMenu
     from .qtrapoverlay import QTrapOverlay
 
-__all__ = ('TrapSpec QTrap QTrapGroup QTrapOverlay QTrapMenu '
+__all__ = ('TrapSpec QTrap QTrapGroup QTrapLattice QTrapOverlay QTrapMenu '
            'AddTrapCommand RemoveTrapCommand '
            'MoveCommand RotateCommand WheelCommand '
            'LockCommand').split()

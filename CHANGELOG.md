@@ -9,6 +9,20 @@
   that were taken out.  The whole pattern is stretched, so the random
   displacements of an array (`fuzz`) change in proportion.
 
+### Changed
+
+- `QTrapArray`, `QLetterArray` and `QTextArray` share a base class,
+  `QTrapLattice`, for a group that makes its own traps, evenly spaced.  A
+  `QLetterArray` is no longer a `QTrapArray`, so it has no `nx`, `ny`,
+  `fuzz` or `mask`, which could turn it into something that was not a letter.
+  Files of older versions load as before.
+
+### Removed
+
+- `QTrap.structureChanged`: a trap emits `changed` when its structure
+  changes, as it did.
+- `QTrapOverlay._addTrap`, which nothing called.
+
 ## [2.7.0] — 2026-12-23
 
 Before you update: a file name without a full path is now in `~/data`, and

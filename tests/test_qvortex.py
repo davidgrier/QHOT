@@ -25,36 +25,17 @@ class TestInit(unittest.TestCase):
         trap.x = 1.
         self.assertEqual(len(spy), 1)
 
-    def test_no_structure_changed_on_init(self):
-        trap = QVortex(phase=0.)
-        spy = QtTest.QSignalSpy(trap.structureChanged)
-        trap.ell = 1
-        self.assertEqual(len(spy), 1)
 
-
-class TestStructureChangedSignal(unittest.TestCase):
+class TestChangedSignal(unittest.TestCase):
 
     def setUp(self):
         self.trap = QVortex(phase=0., ell=0)
-
-    def test_has_structure_changed_signal(self):
-        self.assertTrue(hasattr(self.trap, 'structureChanged'))
-
-    def test_ell_setter_emits_structure_changed(self):
-        spy = QtTest.QSignalSpy(self.trap.structureChanged)
-        self.trap.ell = 2
-        self.assertEqual(len(spy), 1)
 
     def test_ell_setter_emits_changed(self):
         # a change of structure is a change of the trap
         spy = QtTest.QSignalSpy(self.trap.changed)
         self.trap.ell = 2
         self.assertEqual(len(spy), 1)
-
-    def test_position_setter_does_not_emit_structure_changed(self):
-        spy = QtTest.QSignalSpy(self.trap.structureChanged)
-        self.trap.x = 10.
-        self.assertEqual(len(spy), 0)
 
 
 class TestEllProperty(unittest.TestCase):

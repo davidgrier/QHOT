@@ -3,18 +3,17 @@ from __future__ import annotations
 
 import numpy as np
 import numpy.typing as npt
-from qtpy import QtCore
 
-from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtraplattice import QTrapLattice
 from QHOT.lib.hottypes import Shape
 from .qtweezer import QTweezer
 
 
-class QTrapArray(QTrapGroup):
+class QTrapArray(QTrapLattice):
 
     '''Rectangular array of optical tweezers, with optional mask.
 
-    Subclass of ``QTrapGroup``. Creates a uniform grid of ``QTweezer``
+    Subclass of ``QTrapLattice``. Creates a uniform grid of ``QTweezer``
     traps centered on the group's own position.  An optional boolean mask
     of shape ``(nx, ny)`` can suppress individual grid positions: ``True``
     means the tweezer is present, ``False`` means it is absent.
@@ -47,7 +46,7 @@ class QTrapArray(QTrapGroup):
         saved) so that the array stays as it was made.  Give the same seed
         to get the same displacements in another array.
     *args, **kwargs
-        Forwarded to ``QTrapGroup``.
+        Forwarded to ``QTrapLattice``.
 
     Attributes
     ----------
@@ -68,19 +67,7 @@ class QTrapArray(QTrapGroup):
         Seed of the displacements, or ``None`` until the array has any.
     mask : np.ndarray or None
         Active-position mask, shape (nx, ny), or None for full grid.
-
-    Signals
-    -------
-    reshaping : ()
-        Emitted immediately before the existing tweezers are cleared.
-    reshaped : ()
-        Emitted after the new tweezers have been added.
     '''
-
-    #: Emitted when the array begins to reshape.
-    reshaping = QtCore.Signal()
-    #: Emitted when the array has finished reshaping.
-    reshaped = QtCore.Signal()
 
     def __init__(self,
                  *args,
@@ -90,9 +77,8 @@ class QTrapArray(QTrapGroup):
                  fuzz: float = 0.,
                  seed: int | None = None,
                  **kwargs) -> None:
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, separation=separation, **kwargs)
         self._nx, self._ny = (max(1, int(n)) for n in shape)
-        self._separation = max(1., float(separation))
         self._fuzz = max(0., float(fuzz))
         self._seed = None if seed is None else int(seed)
         if mask is not None:
@@ -111,7 +97,7 @@ class QTrapArray(QTrapGroup):
         self.registerProperty('separation', decimals=1, tooltip=True)
         self.registerProperty('fuzz', decimals=1, tooltip=True)
 
-    # --- shape/nx/ny/separation properties ---
+    # --- shape/nx/ny properties ---
 
     @property
     def shape(self) -> Shape:
@@ -146,20 +132,9 @@ class QTrapArray(QTrapGroup):
         self._mask = None
         self._repopulate()
 
-    @property
-    def separation(self) -> float:
-        '''Center-to-center position spacing [pixels].'''
-        return self._separation
-
-    @separation.setter
-    def separation(self, separation: float) -> None:
-        separation = max(1., float(separation))
-        self.scale(separation / self._separation)
-
     def _scaleSilently(self, factor: float, cx: float, cy: float) -> None:
-        '''Scale the array, with its spacing and its displacements.'''
+        '''Scale the array, with its random displacements.'''
         super()._scaleSilently(factor, cx, cy)
-        self._separation *= factor
         self._fuzz *= factor
 
     # --- fuzz property ---
@@ -290,14 +265,6 @@ class QTrapArray(QTrapGroup):
                   if k not in ('type', 'x', 'y', 'z', 'nx', 'ny', 'mask',
                                'children')}
         return cls(r=r, shape=shape, mask=mask, **kwargs)
-
-    def _repopulate(self) -> None:
-        '''Signal, clear direct children, repopulate, and signal again.'''
-        self.reshaping.emit()
-        for child in list(self):
-            child.setParent(None)
-        self._populate()
-        self.reshaped.emit()
 
     @classmethod
     def example(cls) -> None:  # pragma: no cover

@@ -2,8 +2,8 @@ The traps: one module for each kind of trap
 ===========================================
 
 This package is a family of implementations, as ``cameras/`` is in QVideo.
-The framework that they share is in ``lib/traps/``: ``QTrap`` and
-``QTrapGroup``, the overlay that shows them, the Traps tab and the
+The framework that they share is in ``lib/traps/``: ``QTrap``,
+``QTrapGroup`` and ``QTrapLattice``, the overlay that shows them, the Traps tab and the
 structuring fields (``structure.py``).  A trap here is a Qt object, so it
 has a leading ``Q``, and a module is named for its class in lowercase.
 
@@ -22,11 +22,12 @@ Built-in trap types
 Writing a trap
 --------------
 
-1. Subclass ``QHOT.lib.traps.qtrap.QTrap`` (a single trap) or
-   ``QTrapGroup`` (a group of traps) in a module named for the class.
+1. Subclass ``QHOT.lib.traps.qtrap.QTrap`` (a single trap),
+   ``QTrapGroup`` (a group of traps) or ``QTrapLattice`` (a group that
+   makes its own traps, evenly spaced) in a module named for the class.
 2. If the trap shapes its focus, list the names of the attributes that the
-   shape depends on in ``structureParams``, and emit ``structureChanged``
-   when one of them changes (see ``QVortex``).
+   shape depends on in ``structureParams``, and emit ``changed`` when one
+   of them changes (see ``QVortex``).
 3. Write the structuring field as a function of the geometry and those
    parameters in ``lib/traps/structure.py``, registered with
    ``@structure('QMyTrap')``.  It is there, and not in the class, because
@@ -40,4 +41,4 @@ Writing a trap
    against ``reference.py``.
 
 See ``qtweezer.py`` for the simplest example and ``qtraparray.py`` for one
-with registered properties and the signals ``reshaping`` and ``reshaped``.
+that makes its own traps from registered properties.

@@ -1,12 +1,10 @@
 '''A line of text made of tweezers.'''
-from qtpy import QtCore
-
 from QHOT.lib.traps.qtrap import QTrap
-from QHOT.lib.traps.qtrapgroup import QTrapGroup
+from QHOT.lib.traps.qtraplattice import QTrapLattice
 from .qletterarray import QLetterArray
 
 
-class QTextArray(QTrapGroup):
+class QTextArray(QTrapLattice):
 
     '''Dot-matrix text rendered as a pattern of optical tweezers.
 
@@ -22,7 +20,7 @@ class QTextArray(QTrapGroup):
 
     Inherits
     --------
-    QHOT.lib.traps.qtrapgroup
+    QHOT.lib.traps.qtraplattice
 
     Parameters
     ----------
@@ -31,7 +29,7 @@ class QTextArray(QTrapGroup):
     separation : float
         Center-to-center dot spacing [pixels].  Default: ``40.``.
     *args, **kwargs
-        Forwarded to ``QTrapGroup``.
+        Forwarded to ``QTrapLattice``.
 
     Attributes
     ----------
@@ -40,35 +38,22 @@ class QTextArray(QTrapGroup):
     separation : float
         Dot spacing [pixels].  Registered property.  Setting it moves the
         tweezers, and makes none again.
-
-    Signals
-    -------
-    reshaping : ()
-        Emitted before the existing letter arrays are cleared.
-    reshaped : ()
-        Emitted after the new letter arrays have been added.
     '''
-
-    #: Emitted when the text array begins to reshape.
-    reshaping = QtCore.Signal()
-    #: Emitted when the text array has finished reshaping.
-    reshaped = QtCore.Signal()
 
     def __init__(self,
                  *args,
                  text: str = 'NYU',
                  separation: float = 40.,
                  **kwargs) -> None:
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, separation=separation, **kwargs)
         self._text = str(text)
-        self._separation = max(1., float(separation))
         self._populate()
 
     def _registerProperties(self) -> None:
         super()._registerProperties()
         self.registerProperty('separation', decimals=1, tooltip=True)
 
-    # --- properties ---
+    # --- text property ---
 
     @property
     def text(self) -> str:
@@ -79,21 +64,6 @@ class QTextArray(QTrapGroup):
     def text(self, text: str) -> None:
         self._text = str(text)
         self._repopulate()
-
-    @property
-    def separation(self) -> float:
-        '''Center-to-center dot spacing [pixels].'''
-        return self._separation
-
-    @separation.setter
-    def separation(self, separation: float) -> None:
-        separation = max(1., float(separation))
-        self.scale(separation / self._separation)
-
-    def _scaleSilently(self, factor: float, cx: float, cy: float) -> None:
-        '''Scale the text, with its spacing.'''
-        super()._scaleSilently(factor, cx, cy)
-        self._separation *= factor
 
     # --- serialization ---
 
@@ -137,14 +107,6 @@ class QTextArray(QTrapGroup):
             for i, char in enumerate(self._text)
         ]
         self.addTrap(letters)
-
-    def _repopulate(self) -> None:
-        '''Signal, clear direct children (QLetterArrays), repopulate.'''
-        self.reshaping.emit()
-        for child in list(self):
-            child.setParent(None)
-        self._populate()
-        self.reshaped.emit()
 
     @classmethod
     def example(cls) -> None:  # pragma: no cover

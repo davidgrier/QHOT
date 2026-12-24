@@ -37,6 +37,12 @@ own: a member means the same in a group as alone.  A *composite*, a group that
 is used as a single trap, sets ``composite = True`` and has an amplitude and a
 phase of its own.
 
+:class:`~QHOT.lib.traps.qtraplattice.QTrapLattice` is a group that makes its
+own traps, evenly spaced: the base class of arrays, letters and text.  Changing
+its ``separation`` moves the traps that it has.  Any change that makes them
+again is announced by ``reshaping`` and ``reshaped``, which the overlay
+follows.
+
 :class:`~QHOT.lib.traps.trapspec.TrapSpec` is a snapshot of a trap, or of a
 group with all it contains, as a plain, hashable value.
 ``QTrapOverlay.pattern()`` returns the specs of all the traps.  Every hologram

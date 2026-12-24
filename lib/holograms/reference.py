@@ -54,7 +54,7 @@ and the level is 0).  The levels are 0 to 255, and a level is a step of
 The SLM keeps the phase of the superposition and loses its amplitude, so the
 traps do not get exactly the light that they were designed to have.
 :func:`light` measures what they get, and :func:`optimize` adjusts the complex
-amplitudes :math:`a_j` to make up for it.  The backends do not do this yet.
+amplitudes :math:`a_j` to make up for it.
 '''
 from __future__ import annotations
 

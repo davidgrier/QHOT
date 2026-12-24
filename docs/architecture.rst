@@ -143,7 +143,11 @@ each row and a factor for each column, so the fields of ``n`` plain tweezers
 add up to one matrix product.  Traps that share a structure are summed first
 and the structure applied once; structuring fields are kept by value (kind of
 trap and parameters), so a cache cannot go stale.  Nothing else is remembered
-between holograms.  There is a backend for each kind of hardware, and all
+between holograms.  Asked for a number of ``iterations``, a backend also
+adjusts the amplitudes so that each trap gets the light that it should have
+(:func:`~QHOT.lib.holograms.reference.optimize`): each iteration is a
+superposition and its reverse, the overlap of every trap with the phase of
+the sum, which is a matrix product too.  There is a backend for each kind of hardware, and all
 are tested against the reference.  The result is the phase of the field in
 levels of :math:`\pi/128`, as 8-bit integers with the fraction dropped
 (:func:`~QHOT.lib.holograms.reference.quantize`).  ``NumpyBackend`` computes on the CPU and

@@ -57,8 +57,9 @@ class Backend:
     the old cache took to sum.
 
     A subclass supplies the array operations: :meth:`calibrate`,
-    :meth:`zeros`, :meth:`phasors`, :meth:`superpose`, :meth:`quantize`
-    and :meth:`upload`.  A backend is used by one thread at a time.
+    :meth:`zeros`, :meth:`phasors`, :meth:`superpose`, :meth:`scale`,
+    :meth:`phaseOnly`, :meth:`project`, :meth:`quantize` and
+    :meth:`upload`.  A backend is used by one thread at a time.
 
     Parameters
     ----------
@@ -84,7 +85,8 @@ class Backend:
 
     def hologram(self,
                  pattern: Iterable[TrapSpec],
-                 optics: Optics) -> Hologram:
+                 optics: Optics,
+                 iterations: int = 0) -> Hologram:
         r'''Return the hologram of a pattern of traps.
 
         The phase of the superposition :math:`\psi` of the fields of the
@@ -96,6 +98,11 @@ class Backend:
             The top-level traps and groups.
         optics : Optics
             The calibration.
+        iterations : int
+            How often to adjust the amplitudes of the traps, so that each
+            gets the light that it should have
+            (:func:`~QHOT.lib.holograms.reference.optimize`).  Default: 0,
+            the amplitudes as they are designed.
 
         Returns
         -------
@@ -103,35 +110,114 @@ class Backend:
             The phase of the superposition, as ``uint8``.
         '''
         context = self._context_for(optics)
-        families = self._families(pattern, optics)
-        psi = self.zeros(context)
-        for key, (positions, amplitudes) in families.items():
-            r = optics.toSLM(np.array(positions, dtype=float))
-            a = np.array(amplitudes, dtype=complex)
-            phasors = self.phasors(context, r, a)
-            structure = None if key is None else self._structure(key, optics)
-            psi = self.superpose(psi, phasors, structure)
-        return self.quantize(psi)
+        units = [unit for top in pattern for unit in top.units()]
+        terms = self._terms(units, context, optics)
+        factors = None
+        if iterations > 0:
+            factors = np.ones(len(units), dtype=complex)
+            power = np.array([self._power(unit, context, optics)
+                              for unit in units])
+            for _ in range(iterations):
+                psi = self._superposition(context, terms, factors)
+                psi = self.phaseOnly(psi)
+                overlaps = self._overlaps(psi, terms, len(units))
+                factors = self._adjust(factors, overlaps, power)
+        return self.quantize(self._superposition(context, terms, factors))
 
-    def _families(self, pattern: Iterable[TrapSpec], optics: Optics) -> dict:
-        '''Sort the traps into families that share a structuring field.
+    def _terms(self,
+               units: list[TrapSpec],
+               context,
+               optics: Optics) -> list[tuple]:
+        '''Sort the traps into terms, which share a structuring field.
+
+        Parameters
+        ----------
+        units : list of TrapSpec
+            What is a trap in its own right: a trap or a composite.
 
         Returns
         -------
-        dict
-            Maps the structure to the positions and the amplitudes of the
-            traps that have it.  The key ``None`` is for plain tweezers.
+        list of tuple
+            For each structuring field: the phasors of the traps that have
+            it, the field (``None`` for plain tweezers), and for each of
+            the traps the index of its unit.
         '''
         families: dict = {}
-        for top in pattern:
-            for spec, amplitude in top.components():
+        for n, unit in enumerate(units):
+            for spec, amplitude in unit.components():
                 key = (spec.kind, spec.params)
                 if self._structure(key, optics) is None:
                     key = None
-                positions, amplitudes = families.setdefault(key, ([], []))
+                positions, amplitudes, indexes = families.setdefault(
+                    key, ([], [], []))
                 positions.append(spec.r)
                 amplitudes.append(amplitude)
-        return families
+                indexes.append(n)
+        terms = []
+        for key, (positions, amplitudes, indexes) in families.items():
+            r = optics.toSLM(np.array(positions, dtype=float))
+            a = np.array(amplitudes, dtype=complex)
+            structure = None if key is None else self._structure(key, optics)
+            terms.append((self.phasors(context, r, a),
+                          structure,
+                          np.array(indexes)))
+        return terms
+
+    def _superposition(self,
+                       context,
+                       terms: list[tuple],
+                       factors: np.ndarray | None = None):
+        '''Return the sum of the designed fields of the units, each times
+        its factor if there are factors.'''
+        psi = self.zeros(context)
+        for phasors, structure, indexes in terms:
+            fields = (phasors if factors is None
+                      else self.scale(phasors, factors[indexes]))
+            psi = self.superpose(psi, fields, structure)
+        return psi
+
+    def _overlaps(self, psi, terms: list[tuple], count: int) -> np.ndarray:
+        '''Return the overlap of the designed field of each unit with a field.
+
+        That of a composite is the sum of those of its members.
+        '''
+        overlaps = np.zeros(count, dtype=complex)
+        for phasors, structure, indexes in terms:
+            np.add.at(overlaps, indexes, self.project(psi, phasors, structure))
+        return overlaps
+
+    def _power(self, unit: TrapSpec, context, optics: Optics) -> float:
+        '''Return the mean square of the designed field of a unit.
+
+        For a trap it is the square of the amplitude.  The members of a
+        composite interfere, so its field is computed.
+        '''
+        if not unit.isGroup:
+            return abs(unit.amplitude)**2
+        terms = self._terms([unit], context, optics)
+        psi = self._superposition(context, terms)
+        return self._overlaps(psi, terms, 1)[0].real
+
+    @staticmethod
+    def _adjust(factors: np.ndarray,
+                overlaps: np.ndarray,
+                power: np.ndarray) -> np.ndarray:
+        r'''Return better factors for the designed fields of the units.
+
+        This is the step of :func:`~QHOT.lib.holograms.reference.optimize`.
+        The overlap of a designed field :math:`a_j D_j S_j` is
+        :math:`a_j^{*} V_j`, so its phase is the change of phase from the
+        design, and its size over the power :math:`|a_j|^2` is the gain
+        :math:`g_j`.
+        '''
+        lit = (power > 0.) & (np.abs(overlaps) > 0.)
+        if not lit.any():
+            return factors
+        gain = np.abs(overlaps[lit]) / power[lit]
+        weight = np.abs(factors[lit]) * gain.mean() / gain
+        factors = factors.copy()
+        factors[lit] = weight * np.exp(1j * np.angle(overlaps[lit]))
+        return factors
 
     def _context_for(self, optics: Optics):
         '''Return what the backend keeps of the optics, remaking it only
@@ -247,6 +333,56 @@ class Backend:
         Returns
         -------
         The new field.
+        '''
+        raise NotImplementedError
+
+    def scale(self, phasors, factors: np.ndarray):
+        '''Return the phasors of the traps, each times a factor.
+
+        Parameters
+        ----------
+        phasors
+            What :meth:`phasors` returned.  It is not changed.
+        factors : np.ndarray
+            A complex factor for each trap, shape ``(n,)``.
+        '''
+        raise NotImplementedError
+
+    def phaseOnly(self, psi):
+        r'''Return :math:`e^{i \arg \psi}`, what the SLM keeps of a field.
+
+        Parameters
+        ----------
+        psi
+            The field, which may be changed in place.
+        '''
+        raise NotImplementedError
+
+    def project(self, psi, phasors, structure=None) -> np.ndarray:
+        r'''Return the overlap of each of some traps with a field.
+
+        .. math::
+
+            v_j = \frac{1}{N} \sum_{mn}
+                \left(Y_{mj} X_{jn} S_{mn}\right)^{*} \psi_{mn},
+
+        for the :math:`N` pixels of the hologram.  This is the reverse of
+        :meth:`superpose`, and is a matrix product too.
+
+        Parameters
+        ----------
+        psi
+            The field.
+        phasors
+            What :meth:`phasors` returned.
+        structure
+            The structuring field :math:`S`, as :meth:`upload` returned
+            it, or ``None``.
+
+        Returns
+        -------
+        np.ndarray
+            A complex number for each trap, on the host.
         '''
         raise NotImplementedError
 

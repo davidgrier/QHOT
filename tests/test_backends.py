@@ -66,6 +66,8 @@ def numpy_as_cupy(device=lambda: None) -> types.SimpleNamespace:
         asarray=np.asarray,
         zeros=np.zeros,
         exp=np.exp,
+        abs=np.abs,
+        maximum=np.maximum,
         angle=np.angle,
         asnumpy=np.asarray,
         cuda=types.SimpleNamespace(Device=device),
@@ -99,6 +101,27 @@ class TestBackend(unittest.TestCase):
                     pattern = specs(traps)
                     self.assertAgrees(self.backend.hologram(pattern, o),
                                       ref.hologram(pattern, o))
+
+    def test_optimizes_as_the_reference_states(self):
+        for iterations in (1, 4):
+            for name, traps in patterns():
+                with self.subTest(name, iterations=iterations):
+                    pattern = specs(traps)
+                    self.assertAgrees(
+                        self.backend.hologram(pattern, self.o, iterations),
+                        ref.hologram(pattern, self.o, iterations))
+
+    def test_traps_without_light_are_left_out_of_the_optimization(self):
+        dark = [tweezer(5, 5, amplitude=0.),
+                QRingTrap(r=(20, 9, 0), radius=0., ell=2, phase=0.),
+                Composite(r=(1., 1., 0.))]
+        # of unequal amplitude, so that their fields cancel nowhere
+        lit = [tweezer(10, 12), tweezer(40, 30, 2., 2., amplitude=1.5)]
+        for traps in (dark, dark + lit):
+            with self.subTest(traps=len(traps)):
+                pattern = specs(traps)
+                self.assertAgrees(self.backend.hologram(pattern, self.o, 3),
+                                  ref.hologram(pattern, self.o, 3))
 
     def test_empty_pattern(self):
         h = self.backend.hologram([], self.o)

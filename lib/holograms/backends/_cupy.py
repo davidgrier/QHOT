@@ -116,6 +116,29 @@ class CupyBackend(Backend):
         psi += term
         return psi
 
+    def scale(self,
+              phasors: tuple,
+              factors: np.ndarray) -> tuple:
+        '''Return the phasors with the factors in :math:`Y`.'''
+        y, x = phasors
+        return y * cp.asarray(factors, dtype=cp.complex64), x
+
+    def phaseOnly(self, psi):
+        '''Divide ``psi`` by its size, in place, and return it.'''
+        psi /= cp.maximum(cp.abs(psi), cp.float32(1e-30))
+        return psi
+
+    def project(self,
+                psi,
+                phasors: tuple,
+                structure=None) -> np.ndarray:
+        '''Return the overlap of each trap with ``psi``.'''
+        y, x = phasors
+        if structure is not None:
+            psi = psi * structure.conj()
+        overlaps = ((y.conj().T @ psi) * x.conj()).sum(axis=1)
+        return cp.asnumpy(overlaps) / psi.size
+
     def quantize(self, psi) -> Hologram:
         '''Return the phase of ``psi`` as ``uint8`` on the host.
 

@@ -30,11 +30,9 @@ Nobody is waiting for these.  Build one when somebody needs it.
 
 **Holograms**
 
-- Optimize the phases of a static pattern in the background, for efficiency
-  (Curtis et al., 2002, https://doi.org/10.1016/S0030-4018(02)01524-9), or by
-  direct binary search, for efficiency and fidelity (Polin et al., 2005,
-  https://doi.org/10.1364/OPEX.13.005831).  Both are too slow to follow the
-  mouse.
+- Optimize a static pattern by direct binary search (Polin et al., 2005,
+  https://doi.org/10.1364/OPEX.13.005831), which is too slow to follow the
+  mouse, if the iterations of the backends are not good enough.
 - Correct the aberrations of the instrument with Zernike polynomials.
 - Bessel and Laguerre-Gaussian traps.
 - For many structured traps, compute again only those that changed.

@@ -133,6 +133,26 @@ class TorchBackend(Backend):
             return psi.add_(term)
         return psi.addcmul_(term, structure)
 
+    def scale(self, phasors: tuple, factors: np.ndarray) -> tuple:
+        '''Return the phasors with the factors in :math:`Y`.'''
+        y, x = phasors
+        return y * self._tensor(factors, np.complex64), x
+
+    def phaseOnly(self, psi: torch.Tensor) -> torch.Tensor:
+        '''Divide ``psi`` by its size, in place, and return it.'''
+        return psi.div_(psi.abs().clamp_min_(1e-30))
+
+    def project(self,
+                psi: torch.Tensor,
+                phasors: tuple,
+                structure: torch.Tensor | None = None) -> np.ndarray:
+        '''Return the overlap of each trap with ``psi``, on the host.'''
+        y, x = phasors
+        if structure is not None:
+            psi = psi * structure.conj()
+        overlaps = ((y.conj().T @ psi) * x.conj()).sum(dim=1)
+        return overlaps.cpu().numpy() / psi.numel()
+
     def quantize(self, psi: torch.Tensor) -> Hologram:
         '''Return the phase of ``psi`` as ``uint8`` on the host.
 

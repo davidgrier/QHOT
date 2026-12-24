@@ -88,6 +88,31 @@ if njit is not None:
                 psi[i, j] += s[i, j] * term[i, j]
 
     @njit(parallel=True, fastmath=True, cache=True)
+    def _phase_only(psi):
+        '''psi /= abs(psi).'''
+        height, width = psi.shape
+        for i in prange(height):
+            for j in range(width):
+                z = psi[i, j]
+                size = math.sqrt(z.real * z.real + z.imag * z.imag)
+                psi[i, j] = z * np.float32(1. / max(size, 1e-30))
+
+    @njit(parallel=True, fastmath=True, cache=True)
+    def _project_structured(psi, y, x, s, out):
+        '''out[i, k] = conj(y[i, k]) sum_j conj(s[i, j] x[k, j]) psi[i, j].'''
+        height, width = psi.shape
+        n = x.shape[0]
+        for i in prange(height):
+            row = np.empty(width, dtype=np.complex64)
+            for j in range(width):
+                row[j] = psi[i, j] * s[i, j].conjugate()
+            for k in range(n):
+                total = np.complex64(0.)
+                for j in range(width):
+                    total += row[j] * x[k, j].conjugate()
+                out[i, k] = total * y[i, k].conjugate()
+
+    @njit(parallel=True, fastmath=True, cache=True)
     def _quantize(psi, out):
         '''out = trunc(128 arg(psi) / pi + 127), within a byte (0 to 255).'''
         height, width = psi.shape
@@ -165,6 +190,9 @@ class NumbaBackend(NumpyBackend):
         _superpose_structured(psi, y, x, s)
         _add(psi, s)
         _add_structured(psi, s, s)
+        _phase_only(psi)
+        out = np.zeros((height, n), dtype=np.complex64)
+        _project_structured(psi, y, x, s, out)
         _quantize(psi, np.zeros((height, width), dtype=np.uint8))
 
     def phasors(self,
@@ -212,6 +240,27 @@ class NumbaBackend(NumpyBackend):
         else:
             _add_structured(psi, term, structure)
         return psi
+
+    def phaseOnly(self, psi: np.ndarray) -> np.ndarray:
+        '''Divide ``psi`` by its size, in place, and return it.'''
+        _phase_only(psi)
+        return psi
+
+    def project(self,
+                psi: np.ndarray,
+                phasors: tuple[np.ndarray, np.ndarray],
+                structure: np.ndarray | None = None) -> np.ndarray:
+        '''Return the overlap of each trap with ``psi``.
+
+        Traps with a structure are done by a kernel in one pass.  Plain
+        tweezers are a matrix product from BLAS.
+        '''
+        if structure is None:
+            return super().project(psi, phasors)
+        y, x = phasors
+        out = np.empty(y.shape, dtype=np.complex64)
+        _project_structured(psi, y, x, structure, out)
+        return out.sum(axis=0) / psi.size
 
     def quantize(self, psi: np.ndarray) -> Hologram:
         '''Return the phase of ``psi`` as ``uint8``, in one pass.'''

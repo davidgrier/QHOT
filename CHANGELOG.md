@@ -13,7 +13,16 @@ camera image (`xc` and `yc`), which is now the middle of the image and was
 Ring traps are now much brighter beside other traps, because equal amplitudes
 mean equal light.  In a saved pattern that has both, divide the amplitude of a
 ring by about 5 for a radius of 10 pixels, 7 for 20 and 10 for 40 (with the
-default calibration) to give it the light that it had.  A pattern of one ring is not affected.
+default calibration) to give it the light that it had.  A pattern of one ring
+is not affected.
+
+### Added
+
+- `Backend.hologram` takes a number of `iterations`, which adjust the
+  amplitudes and phases of the traps until each gets the light that it should
+  have: the weighted algorithm of Gerchberg and Saxton, for every kind of
+  trap.  It is 0 by default, and QHOT itself does not use it yet.
+  `reference.light` measures the light in each trap.
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.8.0] — 2026-12-24
 
 Before you update: the default position of the optical axis on the SLM (`xs`
 and `ys` in the CGH tab) is now the center of the SLM, not its corner.  QHOT

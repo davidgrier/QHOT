@@ -7,7 +7,18 @@ history of the repository.  When an item is finished, delete it.
 
 ## Checks that need the instrument or a person
 
-- [ ] **The SLM**: do the traps land where they should?
+- [ ] **Version 2.8 on the instrument.**  Write down `xs`, `ys`, `xc` and `yc`
+      first, then check:
+  - [ ] Traps land on their markers, also one that is far from both axes, and
+        those of a rotated array.
+  - [ ] A trap does not drift sideways when its z changes.
+  - [ ] A ring beside a tweezer, both with amplitude 1, looks reasonable: the
+        same light in all, so the ring is dimmer at each point.
+  - [ ] A large array is more even with `iterations` at 10 than at 0, and the
+        particles stay trapped while it refines and while it is dragged.
+  - [ ] Dragging is smooth at the full size of the SLM (1920 x 1080).  With
+        vortices and rings, compare the numba and PyTorch backends.
+  - [ ] A full task queue runs from start to finish.
 - [ ] **Share Video**: rehearse with several phones.  Does the Wi-Fi let them
       reach the computer and carry the traffic (2 to 7 Mb/s for each phone)?
       Then decide whether visitors need to see the traps.  QVideo's page

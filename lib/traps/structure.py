@@ -61,7 +61,15 @@ def structure(kind: str) -> Callable:
 def structuring_field(kind: str,
                       geometry: Geometry,
                       **params) -> Field | None:
-    '''Return the structuring field of a trap of a kind.
+    r'''Return the structuring field of a trap of a kind.
+
+    The field is scaled so that its mean square over the SLM is 1,
+
+    .. math:: \langle |S(x, y)|^2 \rangle = 1,
+
+    as that of a tweezer is.  So traps of equal amplitude are given equal
+    amounts of light, whatever their kind and their parameters.  They are
+    not equally bright: a ring spreads its light over its circumference.
 
     Parameters
     ----------
@@ -76,7 +84,9 @@ def structuring_field(kind: str,
     -------
     Field or None
         A complex array of shape ``geometry.shape``, or ``None`` for a
-        trap without structure, whose field is a plain focus.
+        trap without structure, whose field is a plain focus.  A field
+        that is zero everywhere, such as that of a ring with a charge and
+        no radius, stays zero.
 
     Raises
     ------
@@ -86,7 +96,11 @@ def structuring_field(kind: str,
     if kind not in _FIELDS:
         raise KeyError(f'unknown trap kind {kind!r}')
     function = _FIELDS[kind]
-    return None if function is None else function(geometry, **params)
+    if function is None:
+        return None
+    field = function(geometry, **params)
+    norm = np.sqrt(np.mean(np.abs(field)**2))
+    return field / (norm or 1.)
 
 
 @structure('QVortex')
@@ -121,7 +135,8 @@ def ring(geometry: Geometry,
 
         S(x, y) = J_\ell(R\, q_r(x, y)) \, e^{i \ell \theta(x, y)}
 
-    with the radius :math:`R` of the ring.
+    with the radius :math:`R` of the ring.  Its size depends on the radius
+    and the charge: :func:`structuring_field` normalizes it.
 
     Parameters
     ----------

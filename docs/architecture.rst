@@ -119,7 +119,9 @@ The hologram is the phase of the sum of the fields of the traps (linear
 superposition).  The field of a trap is its complex amplitude times its
 *displacement*, the phase ramp that moves the focus to the trap's position,
 times its *structuring field*, which shapes the focus and does not depend on
-where the trap is: 1 for a tweezer, a helical phase for a vortex.  The
+where the trap is: 1 for a tweezer, a helical phase for a vortex.  Its mean
+square over the SLM is 1 for every kind of trap, so that equal amplitudes mean
+equal amounts of light.  The
 structuring field of a group is the superposition of those of its members,
 recursively.  :mod:`QHOT.lib.holograms.reference` states this as plainly as
 possible, and every faster implementation is tested against it.

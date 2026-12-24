@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -102,6 +103,29 @@ class TestTheStructureOfATrap(unittest.TestCase):
         self.assertTrue(np.allclose(np.abs(field), 1.))
         self.assertTrue(np.allclose(field, structure.vortex(self.geometry,
                                                             ell=3)))
+
+    def test_every_kind_has_as_much_light_as_a_tweezer(self):
+        for kind, params in (('QVortex', dict(ell=3)),
+                             ('QRingTrap', dict(ell=0., radius=5.)),
+                             ('QRingTrap', dict(ell=0., radius=40.)),
+                             ('QRingTrap', dict(ell=10., radius=20.)),
+                             ('QRingTrap', dict(ell=10., radius=0.1))):
+            with self.subTest(kind=kind, **params):
+                field = structuring_field(kind, self.geometry, **params)
+                self.assertAlmostEqual(np.mean(np.abs(field)**2), 1.)
+
+    def test_a_new_kind_is_normalized_too(self):
+        with patch.dict(structure._FIELDS,
+                        QBright=lambda geometry: np.full(geometry.shape, 7j)):
+            field = structuring_field('QBright', self.geometry)
+        self.assertTrue(np.allclose(field, 1j))
+
+    def test_a_field_without_light_stays_without(self):
+        field = structuring_field('QRingTrap',
+                                  self.geometry,
+                                  ell=10.,
+                                  radius=0.)
+        self.assertTrue(np.all(field == 0.))
 
     def test_a_kind_that_is_not_known_is_an_error(self):
         with self.assertRaises(KeyError):

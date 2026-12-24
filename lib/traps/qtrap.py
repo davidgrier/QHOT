@@ -144,7 +144,11 @@ class QTrap(QtCore.QObject):
 
     @property
     def amplitude(self) -> float:
-        '''Relative amplitude of the trap field'''
+        '''Relative amplitude of the trap field.
+
+        The square of it is the relative amount of light in the trap,
+        whatever the kind of trap.
+        '''
         return self._amplitude
 
     @amplitude.setter

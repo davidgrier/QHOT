@@ -32,6 +32,7 @@ Writing a trap
    parameters in ``lib/traps/structure.py``, registered with
    ``@structure('QMyTrap')``.  It is there, and not in the class, because
    a hologram needs no Qt.  A trap without a structure is a ``QTweezer``.
+   Its overall size does not matter: ``structuring_field`` normalizes it.
 4. Call ``self.registerProperty(name, ...)`` for each attribute that the
    Traps tab should edit.
 5. Export the class from ``__init__.py`` and ``__all__`` here, which puts it

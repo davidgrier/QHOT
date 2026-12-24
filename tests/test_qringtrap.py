@@ -117,6 +117,7 @@ class TestStructuringField(unittest.TestCase):
         trap = QRingTrap(radius=10., ell=0., phase=0.)
         result = trap.structuringField(self.geometry, **trap.spec().parameters())
         expected = jv(0., 10. * self.geometry.qr)
+        expected /= np.sqrt(np.mean(expected**2))
         np.testing.assert_array_almost_equal(result.real, expected)
         np.testing.assert_array_almost_equal(result.imag, 0.)
 
@@ -124,7 +125,9 @@ class TestStructuringField(unittest.TestCase):
         from scipy.special import jv
         trap = QRingTrap(radius=10., ell=1., phase=0.)
         result = trap.structuringField(self.geometry, **trap.spec().parameters())
-        expected = jv(1., 10. * self.geometry.qr) * np.exp(1j * self.geometry.theta)
+        profile = jv(1., 10. * self.geometry.qr)
+        profile /= np.sqrt(np.mean(profile**2))
+        expected = profile * np.exp(1j * self.geometry.theta)
         np.testing.assert_array_almost_equal(result, expected)
 
     def test_structure_depends_on_radius(self):

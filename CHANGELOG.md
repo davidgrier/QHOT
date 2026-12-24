@@ -8,6 +8,11 @@ keeps the calibration that it saved, so an instrument that is in use does not
 change.  If yours has `xs` and `ys` at 0 because nobody set them, right-click
 each and choose Default.
 
+Ring traps are now much brighter beside other traps, because equal amplitudes
+mean equal light.  In a saved pattern that has both, divide the amplitude of a
+ring by about 5 for a radius of 10 pixels, 7 for 20 and 10 for 40 (with the
+default calibration) to give it the light that it had.  A pattern of one ring is not affected.
+
 ### Fixed
 
 - **Changing the spacing of an array, a letter or text keeps what was done to
@@ -21,6 +26,11 @@ each and choose Default.
   any shape.  It was at the corner, so with a beam that is centered on the
   SLM a trap moved sideways when its `z` changed, and vortices and ring traps
   were centered on the corner.
+- **Traps of equal amplitude get equal amounts of light, whatever their
+  kind.**  A `QRingTrap` got a few percent of the light of a tweezer, and less
+  the larger it was, because its Bessel profile was not normalized.
+  `structuring_field` now normalizes the field of every kind of trap; those of
+  tweezers and vortices are as before.
 - `QTrapArray`, `QLetterArray` and `QTextArray` share a base class,
   `QTrapLattice`, for a group that makes its own traps, evenly spaced.  A
   `QLetterArray` is no longer a `QTrapArray`, so it has no `nx`, `ny`,

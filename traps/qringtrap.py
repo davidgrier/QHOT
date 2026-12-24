@@ -13,7 +13,8 @@ class QRingTrap(QTrap):
     amplitude profile combined with a helical phase ramp.
 
     The field in the plane of the SLM is
-    :math:`J_\ell(R q_r) e^{i \ell \theta}`, where :math:`R` is the
+    :math:`J_\ell(R q_r) e^{i \ell \theta}`, normalized so that a ring has
+    as much light as a tweezer of the same amplitude.  Here :math:`R` is the
     radius of the ring, :math:`q_r` is the radial wavenumber and
     :math:`\ell` is the topological charge.  This is the Fourier
     transform of a thin ring, and is related to the diffraction-free

@@ -101,6 +101,13 @@ In QHOT these are the
 :class:`~QHOT.traps.qringtrap.QRingTrap`, and a group of traps is
 structured by the superposition of its members.
 
+Traps of equal amplitude are given equal amounts of light, whatever their
+kind.  This makes the squares of the amplitudes a budget for the power of the
+laser, and changing the size of a ring does not take light from the other
+traps.  It does make a large ring dimmer than a tweezer, because the same light
+is spread over its circumference, so it needs a larger amplitude to hold
+particles as firmly.
+
 Real-time computation
 ---------------------
 

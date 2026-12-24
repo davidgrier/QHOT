@@ -139,7 +139,7 @@ QHOT is a finished program, and the framework in `qhot.py` is not for users to t
 - CI: each push runs Lint, Types, the wheel and four test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), 3.14 with PyQt6, and macOS 3.12; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6 and 3.14 with PyQt5 weekly. Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
 - Coverage config in `pyproject.toml` under `[tool.coverage.*]`; CI measures it, and a leg fails below `fail_under` (95; the legs without torch and numba reach 96)
 - Use `# pragma: no cover` for example/main blocks and GPU-only code paths
-- `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr,stream]>=4.36.0`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied
+- `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr,stream]>=4.36.1`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied
 - The help pages (`help/*.html`, shown in the Help tab) are a manual for users: they describe the program as it is, by what the user sees and does. When a control, a gesture, a menu or a shortcut changes, change its page; `tests/test_help.py` checks that every link leads to a page and every page is reachable from `index.html`
 - Tests import Qt from `qtpy`, not from `pyqtgraph.Qt`; `tests/test_import_order.py` checks the order of imports and `tests/test_import_cycles.py` imports each package first, in an interpreter of its own, as a script would
 

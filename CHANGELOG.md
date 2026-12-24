@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [2.7.0] — 2026-12-23
+
+Before you update: a file name without a full path is now in `~/data`, and
+not in the folder where QHOT was started.  QHOT 2.6 cannot read what this
+version saves if it has arrays, letters or text (trap files), or a
+`StartRecording` or `Record` task (queues).
+
 ### Added
 
 - **File > Share Video** shows the live video on phones and tablets: a group
@@ -9,6 +16,7 @@
   and ends when the window with the code is closed.
 - **`StartRecording` and `Record` can record the screen**, with the traps as
   they move: `source = "screen"`.  The file beside the video says so.
+  QHOT 2.6 cannot read a queue that has this setting.
 
 ### Changed
 
@@ -23,6 +31,10 @@
 
 ### Fixed
 
+- **A video is played whole** when its frames have another size than those of
+  the camera (QVideo 4.36.1), where a larger one was cropped.
+- **The file beside a video has the right number of frames**, where the last
+  ones were missing from the count.
 - **The tasks `StartRecording` and `Record` work.**  They failed with "a
   recording is already running", because a frame that arrived while the
   recording started made the task start twice.  The Record button was not

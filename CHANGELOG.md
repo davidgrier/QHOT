@@ -6,7 +6,9 @@ Before you update: the default position of the optical axis on the SLM (`xs`
 and `ys` in the CGH tab) is now the center of the SLM, not its corner.  QHOT
 keeps the calibration that it saved, so an instrument that is in use does not
 change.  If yours has `xs` and `ys` at 0 because nobody set them, right-click
-each and choose Default.
+each and choose Default.  The same goes for the position of the axis in the
+camera image (`xc` and `yc`), which is now the middle of the image and was
+(320, 240) for every camera.
 
 Ring traps are now much brighter beside other traps, because equal amplitudes
 mean equal light.  In a saved pattern that has both, divide the amplitude of a
@@ -26,6 +28,9 @@ default calibration) to give it the light that it had.  A pattern of one ring is
   any shape.  It was at the corner, so with a beam that is centered on the
   SLM a trap moved sideways when its `z` changed, and vortices and ring traps
   were centered on the corner.
+- **The optical axis is in the middle of the camera image by default**,
+  whatever the size of the image.  In the CGH tab, Default (right-click) gives
+  the values that suit the SLM and the camera of the instrument.
 - **Traps of equal amplitude get equal amounts of light, whatever their
   kind.**  A `QRingTrap` got a few percent of the light of a tweezer, and less
   the larger it was, because its Bessel profile was not normalized.

@@ -209,13 +209,15 @@ class TestDefaults(unittest.TestCase):
                     self.assertEqual(parameter.defaultValue(), value)
                     self.assertEqual(parameter.value(), value)
 
-    def test_the_default_axis_is_the_center_of_the_slm_of_the_cgh(self):
-        cgh = QCGH(shape=(48, 64), xs=5., ys=6.)
+    def test_the_defaults_are_what_the_cgh_started_with(self):
+        cgh = QCGH(shape=(48, 64), xc=100., yc=80.)
         self.widget.cgh = cgh
-        for name, center in (('xs', 31.5), ('ys', 23.5)):
+        self.widget.settings = dict(xs=0., ys=0., xc=1., yc=2.)   # restored
+        self.assertEqual((cgh.xs, cgh.xc), (0., 1.))
+        for name, start in dict(xs=31.5, ys=23.5, xc=100., yc=80.).items():
             with self.subTest(name=name):
                 self.widget._parameters[name].setToDefault()
-                self.assertEqual(getattr(cgh, name), center)
+                self.assertEqual(getattr(cgh, name), start)
 
     def test_what_the_calibration_divides_by_cannot_be_zero(self):
         for name in ('wavelength', 'n_m', 'magnification', 'focallength',

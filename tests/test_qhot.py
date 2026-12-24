@@ -1185,6 +1185,20 @@ class TestTheTasksMenu(WindowCase):
                         actions.index(self.window.actionClearTraps))
 
 
+class TestTheDefaultAxis(unittest.TestCase):
+    '''The optical axis starts at the middle of the video.'''
+
+    def test_it_is_the_middle_of_the_video(self):
+        cgh = QCGH()
+        qhot.centerAxis(cgh, QtCore.QSize(1280, 1024))
+        self.assertEqual((cgh.xc, cgh.yc), (640., 512.))
+
+    def test_a_camera_that_cannot_tell_leaves_it(self):
+        cgh = QCGH()
+        qhot.centerAxis(cgh, QtCore.QSize(0, 0))
+        self.assertEqual((cgh.xc, cgh.yc), (320., 240.))
+
+
 class TestTheAddTrapMenu(WindowCase):
     '''A trap that the menu adds is on the optical axis, as calibrated.'''
 

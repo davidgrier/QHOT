@@ -488,6 +488,25 @@ def _quit(screen: QtWidgets.QWidget,
     sys.exit(f'Error: {message}')
 
 
+def centerAxis(cgh: QCGH, size: QtCore.QSize) -> None:
+    '''Put the optical axis at the middle of the field of view.
+
+    This is where it is in a well-aligned instrument.  It is a default, for
+    an instrument that has no saved calibration, and is not moved when the
+    shape of the video changes: the axis is a place on the camera.
+
+    Parameters
+    ----------
+    cgh : QCGH
+        Has the calibration.
+    size : QSize
+        Width and height of the video.  Nothing is done if it is empty: the
+        camera cannot tell.
+    '''
+    if not size.isEmpty():
+        cgh.settings = dict(xc=size.width() / 2., yc=size.height() / 2.)
+
+
 def main() -> None:
     '''Launch the QHOT application.
 
@@ -537,6 +556,7 @@ def main() -> None:
                                  cast(QCamera, opener.camera)).start()
     except Exception as error:      # the camera opened, and will do no more
         _quit(screen, opener, error)
+    centerAxis(cgh, tree.source.shape)
     opener.camera = None  # the interface has it now
     hot = QHOT(tree, slm=slm, cgh=cgh)
     hot.show()

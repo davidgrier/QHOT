@@ -25,6 +25,9 @@ Trap infrastructure
 .. automodule:: QHOT.lib.traps.gestures
    :members:
 
+.. automodule:: QHOT.lib.traps.qtouchcontrol
+   :members:
+
 .. automodule:: QHOT.lib.traps.grouping
    :members:
 

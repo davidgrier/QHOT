@@ -265,6 +265,7 @@
     <addaction name="separator"/>
     <addaction name="menuExport"/>
     <addaction name="actionShareVideo"/>
+    <addaction name="actionControlTablet"/>
     <addaction name="separator"/>
     <addaction name="menuPreferences"/>
     <addaction name="separator"/>
@@ -331,6 +332,11 @@
   <action name="actionShareVideo">
    <property name="text">
     <string>Share Video ...</string>
+   </property>
+  </action>
+  <action name="actionControlTablet">
+   <property name="text">
+    <string>Control from Tablet ...</string>
    </property>
   </action>
   <action name="actionQuit">

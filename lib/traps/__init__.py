@@ -6,6 +6,7 @@ from .trapspec import TrapSpec
 if TYPE_CHECKING:
     from .commands import (AddTrapCommand, LockCommand, MoveCommand,
                            RemoveTrapCommand, RotateCommand, WheelCommand)
+    from .qtouchcontrol import QTouchControl
     from .qtrap import QTrap
     from .qtrapgroup import QTrapGroup
     from .qtraplattice import QTrapLattice
@@ -13,6 +14,7 @@ if TYPE_CHECKING:
     from .qtrapoverlay import QTrapOverlay
 
 __all__ = ('TrapSpec QTrap QTrapGroup QTrapLattice QTrapOverlay QTrapMenu '
+           'QTouchControl '
            'AddTrapCommand RemoveTrapCommand '
            'MoveCommand RotateCommand WheelCommand '
            'LockCommand').split()

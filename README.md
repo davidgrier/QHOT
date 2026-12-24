@@ -46,7 +46,7 @@ in real time using a live camera feed.
 - numpy ≥ 1.24
 - scipy ≥ 1.10
 - tomlkit ≥ 0.11
-- QVideo ≥ 4.36.1
+- QVideo ≥ 4.37.0
 
 ## Tested hardware
 
@@ -156,6 +156,10 @@ QHOT/
   https://doi.org/10.1016/S0030-4018(02)01524-9
 - D. G. Grier, "A revolution in optical manipulation," *Nature* **424**,
   810 (2003). https://doi.org/10.1038/nature01935
+- R. W. Bowman, G. Gibson, D. Carberry, L. Picco, M. Miles, and M. J. Padgett,
+  "iTweezers: optical micromanipulation controlled by an Apple iPad,"
+  *J. Opt.* **13**, 044002 (2011).
+  https://doi.org/10.1088/2040-8978/13/4/044002
 
 ## Authors
 

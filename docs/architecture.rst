@@ -58,6 +58,12 @@ command onto an embedded ``QUndoStack`` so that all operations can be reversed
 with Ctrl+Z / Cmd+Z; so is an edit in the Traps tab
 (:meth:`~QHOT.lib.traps.qtrapoverlay.QTrapOverlay.editTrap`).
 
+:class:`~QHOT.lib.traps.qtouchcontrol.QTouchControl` does the same for the
+fingers on a tablet, an interface that :cite:t:`bowman2011` introduced for
+holographic optical tweezers.  The tablet shows a web page that QVideo serves.
+The page draws the traps and reports the touches, and the traps follow the
+fingers at a limited speed.
+
 **Serialization.**  Every trap class implements ``toDict()``, which returns a
 plain ``dict`` containing a ``'type'`` key (the class name), all registered
 properties, and ``'locked': True`` when the trap is locked (omitted otherwise

@@ -84,7 +84,9 @@ def _assemble(item: Structure) -> QTrap:
     return trap
 
 
-def group_within(overlay: QTrapOverlay, rect: QtCore.QRectF) -> bool:
+def group_within(overlay: QTrapOverlay,
+                 rect: QtCore.QRectF,
+                 locked: bool = True) -> bool:
     '''Group the top-level traps and groups that lie within a rectangle.
 
     A group is included only if all of its traps are inside *rect*: a
@@ -102,13 +104,17 @@ def group_within(overlay: QTrapOverlay, rect: QtCore.QRectF) -> bool:
         The overlay whose traps are grouped.
     rect : QRectF
         The rubber band, in the coordinates of the overlay.
+    locked : bool
+        Whether locked traps go into the group, which can then be moved.
+        Default: ``True``.
 
     Returns
     -------
     bool
         ``True`` if there is a new group.
     '''
-    items = [item for item in overlay if item.isWithin(rect)]
+    items = [item for item in overlay
+             if item.isWithin(rect) and (locked or not item.locked)]
     if len(items) < 2:
         return False
     for item in items:

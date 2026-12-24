@@ -184,6 +184,36 @@ class TestSharing(WindowCase):
         picture.assert_not_called()
 
 
+class TestControlFromATablet(WindowCase):
+
+    def setUp(self):
+        super().setUp()
+        self.window.actionControlTablet.trigger()
+        self.addCleanup(self.window.tabletDialog.close)
+
+    def test_it_needs_pairing_and_the_operator(self):
+        tablet = self.window.tablet
+        self.assertTrue(tablet.isRunning())
+        self.assertTrue(tablet.access)
+        self.assertTrue(tablet.controlAvailable)
+        self.assertIsNone(tablet.controller)
+
+    def test_closing_the_window_ends_it(self):
+        window = self.window
+        window.tabletDialog.close()
+        self.assertFalse(window.tablet.isRunning())
+        self.assertFalse(window.touch._looks.isActive())
+        self.assertEqual(window.tablet.viewers, [])
+
+    def test_a_camera_that_is_lost_ends_it(self):
+        self.window._onCameraLost('unplugged')
+        self.assertFalse(self.window.tablet.isRunning())
+
+    def test_a_trap_can_go_as_far_as_the_image(self):
+        height, width = self.window.videoScreen.image.image.shape[:2]
+        self.assertEqual(self.window._imageSize(), (width, height))
+
+
 class TestTheHologramFollowsTheTraps(WindowCase):
 
     def test_adding_a_trap(self):

@@ -17,7 +17,8 @@ import pyqtgraph as pg
 
 from QVideo.cameras import chooser
 from QVideo.dvr import QDVRWidget
-from QVideo.lib import QCamera, QCameraOpener, QCameraTree, QFilterRack
+from QVideo.lib import (QCamera, QCameraOpener, QCameraTree, QFilterRack,
+                        QVideoSource)
 from QVideo.screens.web import QWebScreen
 from QVideo.widgets import QUniformityWidget, QWebShareDialog
 from QHOT.lib import (QSLM, QSLMWidget, QSaveFile, build_parser, choose_cgh,
@@ -32,7 +33,7 @@ from QHOT.lib.qsidecar import QSidecar
 from QHOT.lib.qtomldocument import QTomlDocument
 from QHOT.lib.splash import say, splash
 from QHOT.lib.tasks import QTaskManager, QTaskManagerWidget, QueueMenu
-from QHOT.lib.traps import QTrap, QTrapMenu
+from QHOT.lib.traps import QTouchControl, QTrap, QTrapMenu
 from QHOT.lib.traps.qtrapwidget import QTrapWidget
 
 
@@ -82,6 +83,13 @@ class QHOT(QtWidgets.QMainWindow):
         It is view only, and runs while the ``share`` window is open.
     share : QWebShareDialog
         The window with the QR code of the ``web`` page.
+    tablet : QWebScreen
+        Serves the video to one tablet that moves the traps, if the operator
+        allows it.  It runs while the ``tabletDialog`` window is open.
+    tabletDialog : QWebShareDialog
+        The window that pairs the tablet, and takes control back.
+    touch : QTouchControl
+        Moves the traps as the fingers on the tablet do.
     '''
 
     UIFILE = Path(__file__).parent / 'QHOT.ui'
@@ -117,6 +125,7 @@ class QHOT(QtWidgets.QMainWindow):
     actionSaveHologram: QtGui.QAction
     actionSaveHologramAs: QtGui.QAction
     actionShareVideo: QtGui.QAction
+    actionControlTablet: QtGui.QAction
 
     def __init__(self,
                  cameraTree: QCameraTree,
@@ -191,6 +200,7 @@ class QHOT(QtWidgets.QMainWindow):
         self.sharedSource = QScreenSource(self.videoScreen,
                                           self,
                                           framerate=self.web.framerate)
+        self._setupTablet()
         self.cghTree.cgh = self.cgh
         # often enough for the eye, for hundreds of traps
         self._phaseTimer = QtCore.QTimer(self)
@@ -200,6 +210,34 @@ class QHOT(QtWidgets.QMainWindow):
         self.helpBrowser.setSource(QtCore.QUrl('index.html'))
         self._setupEditMenu()
         self._setupShortcuts()
+
+    def _setupTablet(self) -> None:
+        '''Make the page on which a tablet moves the traps.
+
+        It draws the traps itself, so that they keep up with the fingers
+        when the video does not.  It works without encryption, which a
+        tablet would need a certificate for: the window warns of it.
+        '''
+        self.tablet = QWebScreen(
+            self.filter.pipeline,
+            port=8081,
+            framerate=20,
+            controlOverHttp=True,
+            touch='drag a trap to move it, '
+                  'double-tap to add or remove one, '
+                  'draw a box around traps to group them, '
+                  'and hold a trap to take it out of its group')
+        self.tabletDialog = QWebShareDialog(self.tablet, self)
+        self.tabletDialog.setWindowTitle('Control from a tablet')
+        self.touch = QTouchControl(self.tablet,
+                                   self.videoScreen.overlay,
+                                   self._imageSize,
+                                   self)
+
+    def _imageSize(self) -> tuple[float, float]:
+        '''Return the width and height of the image on the screen.'''
+        rect = self.videoScreen.image.boundingRect()
+        return rect.width(), rect.height()
 
     def _setupFiles(self) -> None:
         '''Make the files that the File menu opens and saves, and wire it.'''
@@ -332,6 +370,8 @@ class QHOT(QtWidgets.QMainWindow):
         self.cgh.follow(overlay)
         self.actionShareVideo.triggered.connect(self.shareVideo)
         self.share.finished.connect(self._stopSharing)
+        self.actionControlTablet.triggered.connect(self.controlFromTablet)
+        self.tabletDialog.finished.connect(self._stopTablet)
         self.menuAddTrap.aboutToShow.connect(self._placeNewTraps)
         self.menuAddTrap.trapRequested.connect(self._onTrapRequested)
 
@@ -408,7 +448,9 @@ class QHOT(QtWidgets.QMainWindow):
 
     @QtCore.Slot(str)
     def _onCameraLost(self, reason: str) -> None:
-        '''Say that the camera is gone: the screen keeps its last frame.'''
+        '''Say that the camera is gone: the screen keeps its last frame, and
+        a tablet cannot see what it moves.'''
+        self.tabletDialog.close()
         self._statusBar.showMessage(
             f'Camera lost: {reason}.  Restart the program to use it again.')
 
@@ -443,7 +485,8 @@ class QHOT(QtWidgets.QMainWindow):
         They show what the video screen shows, with the traps.  Closing the
         window with the code ends it.
         '''
-        self.web.source = self.sharedSource
+        # a stand-in for a source: it has what a sink uses
+        self.web.source = cast(QVideoSource, self.sharedSource)
         self.web.start(fallback=True)
         self.share.show()
         self.share.raise_()
@@ -453,6 +496,25 @@ class QHOT(QtWidgets.QMainWindow):
         '''Stop the server, and the pictures that are taken for it.'''
         self.web.stop()
         self.web.source = None
+
+    @QtCore.Slot()
+    def controlFromTablet(self) -> None:
+        '''Let a tablet move the traps, and show the QR code that pairs it.
+
+        The operator is asked before it can.  Closing the window with the
+        code ends it.
+        '''
+        self.tablet.start(fallback=True)
+        self.touch.start()
+        self.tabletDialog.show()
+        self.tabletDialog.raise_()
+
+    @QtCore.Slot()
+    def _stopTablet(self) -> None:
+        '''Leave the traps where they are, and disconnect the tablet.'''
+        self.touch.stop()
+        self.tablet.revoke()
+        self.tablet.stop()
 
     @QtCore.Slot()
     def saveSettings(self) -> None:
@@ -502,6 +564,7 @@ class QHOT(QtWidgets.QMainWindow):
         SLM on exit.'''
         self.saveSettings()
         self.share.close()
+        self.tabletDialog.close()
         self.cgh.stop()
         self.slm.close()
         super().closeEvent(event)

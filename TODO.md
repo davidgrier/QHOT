@@ -22,6 +22,10 @@ history of the repository.  When an item is finished, delete it.
 - [ ] **Share Video**: rehearse with several phones.  Does the Wi-Fi let them
       reach the computer and carry the traffic (2 to 7 Mb/s for each phone)?
       Is dragging still smooth while the video is shared?
+- [ ] **Control from Tablet**, with particles: do they follow a finger at
+      `QTouchControl.speed` (500 pixels per second)?  If not, lower it.  Then
+      decide about encryption: it works on plain http, so somebody on the same
+      network could take over the traps.
 - [ ] **`CupyBackend` on an NVIDIA GPU.**  It is tested only against a NumPy
       stand-in, so it is never chosen automatically.
 
@@ -52,8 +56,8 @@ Nobody is waiting for these.  Build one when somebody needs it.
 - Rotate a group in three dimensions.
 - Copy and paste a group.
 - Give positions in micrometers.
-- Move the traps by touch, on a tablet.  That moves a laser, so it needs
-  pairing, encryption and the operator's permission.
+- On the tablet: pinch to change z, turn a group with two fingers, and a
+  signal when a particle is lost, which the finger hides.
 
 **Tasks**
 

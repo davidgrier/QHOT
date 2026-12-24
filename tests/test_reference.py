@@ -42,7 +42,8 @@ class TestOptics(unittest.TestCase):
 
     def test_agrees_with_cgh_settings(self):
         cgh = QCGH(shape=SHAPE, thetac=7.)
-        self.assertEqual(Optics.from_settings(cgh.settings).settings,
+        self.assertEqual({**Optics.from_settings(cgh.settings).settings,
+                          'iterations': 0},
                          cgh.settings)
 
     def test_the_axis_is_at_the_center_of_the_slm(self):
@@ -383,6 +384,17 @@ class TestOptimize(unittest.TestCase):
         a = ref.optimize([*self.mixed, Composite().spec()], self.o, 2)
         self.assertEqual(a[-1], 0.)
         self.assertTrue(np.isfinite(a).all())
+
+    def test_traps_in_the_same_place_do_not_spoil_the_others(self):
+        '''They cannot have different amounts of light, so this never ends.'''
+        pattern = [*self.mixed, tweezer(0., 0., amplitude=1.).spec(),
+                   tweezer(0., 0., phase=2., amplitude=3.).spec()]
+        a = ref.optimize(pattern, self.o, 100)
+        self.assertTrue(np.isfinite(a).all())
+        design = np.array([u.amplitude for s in pattern for u in s.units()])
+        weight = np.abs(a) / design
+        self.assertGreaterEqual(weight.min(), 1. / ref.LIMIT - 1e-9)
+        self.assertLessEqual(weight.max(), ref.LIMIT + 1e-9)
 
     def test_a_trap_without_light_is_left_alone(self):
         dark = [tweezer(0., 0., amplitude=0.).spec(),

@@ -493,7 +493,10 @@ existing File and Tasks actions:
    the video, calls ``QCGH.compute(overlay.pattern())`` if something
    changed.  The hologram therefore keeps up with the traps however
    slowly the camera delivers frames.
-3. The worker thread computes the hologram with the backend.
+3. The worker thread computes the hologram with the backend.  If the CGH has
+   ``iterations``, it asks again for the same pattern until it has had them
+   all, one for each hologram, or until the pattern changes.  Each begins
+   where the last one ended.
 4. ``hologramReady`` updates ``QSLM`` and the ``QSLMWidget`` preview.  A
    failure arrives as ``computeFailed`` and appears in the status bar.
 

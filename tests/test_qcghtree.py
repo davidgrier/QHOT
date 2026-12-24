@@ -11,7 +11,8 @@ app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 _TREE_PARAMS = {'wavelength', 'n_m', 'magnification', 'focallength',
                 'camerapitch', 'slmpitch', 'splay',
                 'xs', 'ys', 'phis', 'scale',
-                'xc', 'yc', 'zc', 'thetac'}
+                'xc', 'yc', 'zc', 'thetac',
+                'iterations'}
 
 
 class TestInit(unittest.TestCase):

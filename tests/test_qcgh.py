@@ -32,7 +32,8 @@ class TestInit(unittest.TestCase):
 
     def test_the_defaults_are_those_of_optics(self):
         from QHOT.lib.holograms.optics import Optics
-        self.assertEqual(QCGH().settings, Optics().settings)
+        self.assertEqual(QCGH().settings,
+                         {**Optics().settings, 'iterations': 0})
 
     def test_a_name_that_is_not_in_the_calibration_is_refused(self):
         with self.assertRaises(TypeError):
@@ -189,7 +190,7 @@ class TestProperties(unittest.TestCase):
             self.assertIn(name, self.props)
 
     def test_length(self):
-        self.assertEqual(len(self.props), len(QCGH._fields))
+        self.assertEqual(len(self.props), len(QCGH._settings))
 
 
 class TestSettings(unittest.TestCase):
@@ -201,7 +202,8 @@ class TestSettings(unittest.TestCase):
         self.assertIsInstance(self.cgh.settings, dict)
 
     def test_keys_match_fields(self):
-        self.assertEqual(set(self.cgh.settings.keys()), set(QCGH._fields))
+        self.assertEqual(set(self.cgh.settings.keys()),
+                         {*QCGH._fields, 'iterations'})
 
     def test_values_match_attrs(self):
         for key, value in self.cgh.settings.items():
@@ -280,7 +282,8 @@ class TestOptics(unittest.TestCase):
     def test_is_the_optics_of_the_calibration(self):
         cgh = QCGH(thetac=12., xc=33.)
         self.assertIsInstance(cgh.optics, Optics)
-        self.assertEqual(cgh.optics.settings, cgh.settings)
+        self.assertEqual({**cgh.optics.settings, 'iterations': 0},
+                         cgh.settings)
 
     def test_is_the_same_value_until_the_calibration_changes(self):
         cgh = QCGH()
@@ -310,7 +313,7 @@ class SlowBackend(NumpyBackend):
         self.running = self.most_running = 0
         self.lock = threading.Lock()
 
-    def hologram(self, pattern, optics):
+    def hologram(self, pattern, optics, *args):
         with self.lock:
             self.running += 1
             self.most_running = max(self.most_running, self.running)
@@ -322,7 +325,7 @@ class SlowBackend(NumpyBackend):
             if self.fail > 0:
                 self.fail -= 1
                 raise RuntimeError('no hologram today')
-            return super().hologram(pattern, optics)
+            return super().hologram(pattern, optics, *args)
         finally:
             with self.lock:
                 self.running -= 1
@@ -501,6 +504,64 @@ class TestSnapshots(PipelineCase):
         self.assertGreater(levels(a, b).max(), 1)
         self.assertLessEqual(
             levels(b, ref.hologram(pattern, cgh.optics)).max(), 1)
+
+
+class TestIterations(PipelineCase):
+
+    '''One iteration for each hologram, as many as there should be.'''
+
+    def settle(self, count):
+        self.assertTrue(wait_for(self.ready, count))
+        QtTest.QTest.qWait(60)
+        self.assertEqual(len(self.ready), count)
+
+    def test_none_makes_one_hologram(self):
+        self.make().start().compute(self.pattern(10, 30, 50))
+        self.settle(1)
+
+    def test_each_makes_the_hologram_better(self):
+        cgh = self.make(iterations=4).start()
+        pattern = self.pattern(10, 32, 57)
+        cgh.compute(pattern)
+        self.settle(4)
+        for n in range(4):
+            with self.subTest(iteration=n + 1):
+                d = levels(np.array(self.ready[n][0]),
+                           ref.hologram(pattern, cgh.optics, n + 1))
+                self.assertLess(np.count_nonzero(d > 1), 0.01 * d.size)
+
+    def test_a_new_pattern_does_not_wait_for_the_old_one(self):
+        backend = SlowBackend(delay=0.05)
+        cgh = self.make(backend, iterations=100).start()
+        old, new = self.pattern(10, 30), self.pattern(20, 40)
+        cgh.compute(old)
+        self.assertTrue(wait_for(self.ready, 2))
+        count = len(backend.patterns)       # one may be under way
+        cgh.compute(new)
+        self.assertTrue(wait_for(self.ready, count + 2))
+        self.assertEqual(backend.patterns[count], new)
+
+    def test_changing_the_number_makes_a_new_hologram(self):
+        cgh = self.make().start()
+        cgh.follow(Source(10, 30), interval=5)
+        self.settle(1)
+        cgh.iterations = 3
+        self.settle(4)
+
+    def test_a_failure_is_reported_once(self):
+        cgh = self.make(SlowBackend(delay=0.01, fail=100), iterations=5)
+        cgh.start().compute(self.pattern(10))
+        self.assertTrue(wait_for(self.failed, 1))
+        QtTest.QTest.qWait(100)
+        self.assertEqual(len(self.failed), 1)
+
+    def test_it_is_a_setting_but_not_a_part_of_the_optics(self):
+        cgh = self.make()
+        optics = cgh.optics.settings
+        cgh.settings = {'iterations': 7}
+        self.assertEqual(cgh.iterations, 7)
+        self.assertEqual(cgh.settings['iterations'], 7)
+        self.assertEqual(cgh.optics.settings, optics)
 
 
 class Source(QtCore.QObject):

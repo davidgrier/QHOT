@@ -10,6 +10,7 @@ from QHOT.lib.traps.structure import structuring_field
 from QHOT.lib.traps.trapspec import TrapSpec
 from QHOT.lib.hottypes import Hologram
 from QHOT.lib.holograms.optics import Optics
+from QHOT.lib.holograms.reference import LIMIT
 
 
 __all__ = ['Backend']
@@ -54,7 +55,8 @@ class Backend:
     which are kept by their value (the kind of trap and its parameters)
     and so cannot go stale.  There is no cache to invalidate when a trap
     moves, because a hologram is computed from scratch in less time than
-    the old cache took to sum.
+    the old cache took to sum.  What the iterations found is kept by the
+    caller, in the ``memory`` of :meth:`hologram`.
 
     A subclass supplies the array operations: :meth:`calibrate`,
     :meth:`zeros`, :meth:`phasors`, :meth:`superpose`, :meth:`scale`,
@@ -86,7 +88,8 @@ class Backend:
     def hologram(self,
                  pattern: Iterable[TrapSpec],
                  optics: Optics,
-                 iterations: int = 0) -> Hologram:
+                 iterations: int = 0,
+                 memory: dict | None = None) -> Hologram:
         r'''Return the hologram of a pattern of traps.
 
         The phase of the superposition :math:`\psi` of the fields of the
@@ -103,6 +106,13 @@ class Backend:
             gets the light that it should have
             (:func:`~QHOT.lib.holograms.reference.optimize`).  Default: 0,
             the amplitudes as they are designed.
+        memory : dict or None
+            Where the iterations begin and where they end, which the caller
+            keeps from one hologram to the next and this changes.  The
+            iterations then go on from those of the last hologram, although
+            the traps have moved since, and a few are enough to follow them.
+            Start with an empty dict.  Default: ``None``, begin with the
+            amplitudes as they are designed.
 
         Returns
         -------
@@ -114,7 +124,7 @@ class Backend:
         terms = self._terms(units, context, optics)
         factors = None
         if iterations > 0:
-            factors = np.ones(len(units), dtype=complex)
+            factors = self._recall(units, memory or {})
             power = np.array([self._power(unit, context, optics)
                               for unit in units])
             for _ in range(iterations):
@@ -122,7 +132,35 @@ class Backend:
                 psi = self.phaseOnly(psi)
                 overlaps = self._overlaps(psi, terms, len(units))
                 factors = self._adjust(factors, overlaps, power)
+            if memory is not None:
+                self._remember(units, factors, memory)
         return self.quantize(self._superposition(context, terms, factors))
+
+    @staticmethod
+    def _design(unit: TrapSpec) -> tuple:
+        '''Return what a trap is known by when it moves: its kind, amplitude
+        and phase, and for a composite those of its members.'''
+        return tuple((spec.kind, amplitude)
+                     for spec, amplitude in unit.components())
+
+    def _recall(self, units: list[TrapSpec], memory: dict) -> np.ndarray:
+        '''Return the factors of the units in the last hologram.
+
+        It is 1 for a trap that was not there.  Traps of the same design
+        are taken in the order that they had.
+        '''
+        known = {design: iter(found) for design, found in memory.items()}
+        return np.array([next(known.get(self._design(unit), iter(())), 1.)
+                         for unit in units], dtype=complex)
+
+    def _remember(self,
+                  units: list[TrapSpec],
+                  factors: np.ndarray,
+                  memory: dict) -> None:
+        '''Keep the factors of these units, and of no others.'''
+        memory.clear()
+        for unit, factor in zip(units, factors, strict=True):
+            memory.setdefault(self._design(unit), []).append(factor)
 
     def _terms(self,
                units: list[TrapSpec],
@@ -207,14 +245,14 @@ class Backend:
         This is the step of :func:`~QHOT.lib.holograms.reference.optimize`.
         The overlap of a designed field :math:`a_j D_j S_j` is
         :math:`a_j^{*} V_j`, so its phase is the change of phase from the
-        design, and its size over the power :math:`|a_j|^2` is the gain
-        :math:`g_j`.
+        design, and its size over the power :math:`|a_j|^2` is
+        :math:`|V_j| / A_j`.  The size of a factor is the weight :math:`w_j`.
         '''
         lit = (power > 0.) & (np.abs(overlaps) > 0.)
         if not lit.any():
             return factors
-        gain = np.abs(overlaps[lit]) / power[lit]
-        weight = np.abs(factors[lit]) * gain.mean() / gain
+        weight = np.abs(factors[lit]) * power[lit] / np.abs(overlaps[lit])
+        weight = np.clip(weight / weight.mean(), 1. / LIMIT, LIMIT)
         factors = factors.copy()
         factors[lit] = weight * np.exp(1j * np.angle(overlaps[lit]))
         return factors

@@ -47,6 +47,13 @@ class QCGH(QtCore.QObject):
     is, only the newest is kept, so the hologram that follows is always
     of the latest pattern.  The result arrives as ``hologramReady``.
 
+    With ``iterations``, the hologram is optimized
+    (:func:`~QHOT.lib.holograms.reference.optimize`) while the program goes
+    on: each hologram is one iteration better than the last, and there are as
+    many as ``iterations`` after each request.  A new request is
+    therefore computed at once, and begins where the last one ended, so the
+    hologram stays good while a trap is dragged and gets better when it stops.
+
     :meth:`follow` asks for the holograms: it keeps the hologram of a
     source of patterns, such as the overlay of traps, up to date.
 
@@ -58,6 +65,9 @@ class QCGH(QtCore.QObject):
         ``wavelength``, ``n_m``, ``xc``, ...), which also gives their
         meanings and their defaults.  A name that is not a field is a
         ``TypeError``.
+    iterations : int
+        How many iterations to spend on a pattern that does not change.
+        Default: 0, the superposition of the fields of the traps.
     backend : Backend or None
         What computes the holograms.  Default: a ``NumpyBackend``.
     parent : QtCore.QObject or None
@@ -82,19 +92,23 @@ class QCGH(QtCore.QObject):
 
     #: Shortest time between the requests of :meth:`follow` [ms].
     INTERVAL = 15
-    _request = QtCore.Signal(object, object)
+    _request = QtCore.Signal(object, object, int)
 
     #: The names of the calibration: the fields of ``Optics``.
     _fields = tuple(field.name for field in fields(Optics))
+    #: What can be set, saved and restored.
+    _settings = (*_fields, 'iterations')
     # The fields are set from ``Optics``, by name, so the checker is told of
     # the ones that this module reads.
     shape: tuple[int, int]
     xc: float
     yc: float
     zc: float
+    iterations: int
     _optics: Optics | None
 
     def __init__(self, *,
+                 iterations: int = 0,
                  backend: Backend | None = None,
                  parent: QtCore.QObject | None = None,
                  **calibration) -> None:
@@ -104,10 +118,13 @@ class QCGH(QtCore.QObject):
         optics = Optics(**calibration)
         for name in self._fields:
             super().__setattr__(name, getattr(optics, name))
+        super().__setattr__('iterations', iterations)
         super().__setattr__('_optics', None)
         self.backend = backend or NumpyBackend()
         self._busy = False
-        self._next: tuple | None = None
+        self._next: tuple | None = None         # what to compute next
+        self._current: tuple | None = None      # what is being computed
+        self._left = 0                          # iterations for the next
         # The thread and its worker exist only while the pipeline runs: a
         # CGH that is used only for its calibration owns no thread.
         self._thread: QtCore.QThread | None = None
@@ -122,7 +139,7 @@ class QCGH(QtCore.QObject):
         self.recalculate.connect(self._markStale)
 
     def __setattr__(self, key: str, value: object) -> None:
-        if key in self._fields:
+        if key in self._settings:
             if getattr(self, key, None) == value:
                 return
             super().__setattr__(key, value)
@@ -151,14 +168,14 @@ class QCGH(QtCore.QObject):
 
     @property
     def properties(self) -> list[str]:
-        '''Names of all calibration attributes.
+        '''Names of the calibration attributes, and ``iterations``.
 
         Returns
         -------
         list[str]
-            Ordered list of calibration attribute names.
+            Ordered list of attribute names.
         '''
-        return list(self._fields)
+        return list(self._settings)
 
     @property
     def settings(self) -> dict[str, object]:
@@ -169,7 +186,7 @@ class QCGH(QtCore.QObject):
         dict[str, object]
             Mapping of calibration attribute name to current value.
         '''
-        return {name: getattr(self, name) for name in self._fields}
+        return {name: getattr(self, name) for name in self._settings}
 
     @settings.setter
     def settings(self, settings: dict[str, object]) -> None:
@@ -186,7 +203,7 @@ class QCGH(QtCore.QObject):
         '''
         changed = False
         for key, value in settings.items():
-            if key in self._fields:
+            if key in self._settings:
                 if getattr(self, key, None) != value:
                     super().__setattr__(key, value)
                     changed = True
@@ -341,16 +358,24 @@ class QCGH(QtCore.QObject):
             returns them.
         '''
         self._next = (tuple(pattern), self.optics)
+        self._left = self.iterations
         self._dispatch()
 
     def _dispatch(self) -> None:
-        '''Send the waiting request to the thread, if it is idle.'''
+        '''Send the waiting request to the thread, if it is idle.
+
+        A request waits until it has had all of its iterations, one for each
+        hologram, unless a newer one takes its place.
+        '''
         if self._thread is None or self._busy or self._next is None:
             return
-        pattern, optics = self._next
-        self._next = None
+        self._current = self._next
+        iterations = min(self._left, 1)
+        self._left -= iterations
+        if self._left <= 0:
+            self._next = None
         self._busy = True
-        self._request.emit(pattern, optics)
+        self._request.emit(*self._current, iterations)
 
     @QtCore.Slot(object)
     def _onDone(self, hologram: np.ndarray) -> None:
@@ -361,5 +386,7 @@ class QCGH(QtCore.QObject):
     @QtCore.Slot(str)
     def _onFailed(self, reason: str) -> None:
         self._busy = False
+        if self._next is self._current:     # it would fail again
+            self._next = None
         self.computeFailed.emit(reason)
         self._dispatch()

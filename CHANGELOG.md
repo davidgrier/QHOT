@@ -18,11 +18,14 @@ is not affected.
 
 ### Added
 
-- `Backend.hologram` takes a number of `iterations`, which adjust the
-  amplitudes and phases of the traps until each gets the light that it should
-  have: the weighted algorithm of Gerchberg and Saxton, for every kind of
-  trap.  It is 0 by default, and QHOT itself does not use it yet.
-  `reference.light` measures the light in each trap.
+- **Optimized holograms.**  With `iterations` in the CGH tab, QHOT adjusts the
+  weights and phases of the traps until each gets the light that its amplitude
+  asks for: the weighted algorithm of Gerchberg and Saxton, for every kind of
+  trap.  The light in the traps of a 20 by 20 array varies by about 40% without
+  it, 4% after 10 iterations and 1% after 30.  The traps still follow the
+  mouse.  It is 0, off, by default.
+- `Backend.hologram` takes `iterations`, and `reference.light` measures the
+  light in each trap, for scripts.
 
 ### Fixed
 

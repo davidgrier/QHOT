@@ -68,7 +68,11 @@ from QHOT.lib.hottypes import Field, Hologram
 from .optics import Optics
 
 
+#: The most that :func:`optimize` weights a trap, relative to the others.
+LIMIT = 10.
+
 __all__ = [
+    'LIMIT',
     'displacement',
     'structuringField',
     'structure',
@@ -275,17 +279,19 @@ def optimize(pattern: Iterable[TrapSpec],
         \Phi = \arg \sum_j a_j D_j S_j, \qquad
         V_j = \left\langle D_j^{*} S_j^{*} e^{i\Phi} \right\rangle,
 
-    then gives each trap the phase that the light has there already, and more
-    weight if it has less light than its due,
+    then gives each trap the phase that the light has there already, and a
+    larger weight :math:`w_j` if it has less light than its due,
 
     .. math::
 
-        a_j \leftarrow |a_j| \, \frac{\bar g}{g_j} \, e^{i \arg V_j},
-        \qquad g_j = \frac{|V_j|}{A_j},
+        w_j \leftarrow w_j \, \frac{A_j}{|V_j|}, \qquad
+        a_j = w_j \, A_j \, e^{i \arg V_j}.
 
-    where :math:`\bar g` is the mean of the :math:`g_j`.  It changes nothing
-    when all the :math:`g_j` are equal and the light has the phases of the
-    traps: the light is then shared as :math:`A_j^2`.
+    The weights start at 1, and their mean is kept at 1.  They stop changing
+    when every :math:`|V_j|` is in proportion to :math:`A_j`, so that the light
+    is shared as :math:`A_j^2`.  That cannot be reached if traps of different
+    amplitudes are in the same place, and their weights would grow apart for
+    ever, so a weight is kept between 1/:const:`LIMIT` and :const:`LIMIT`.
 
     The members of a plain group, such as an array, are traps like any
     others.  A composite is a single trap: its amplitude and phase are
@@ -316,15 +322,16 @@ def optimize(pattern: Iterable[TrapSpec],
     '''
     modes, a = _modes(pattern, optics)
     design = np.abs(a)
+    weight = np.ones(len(a))
     for _ in range(iterations):
         phase = np.angle(_superpose(a, modes, optics))
         v = np.array([_overlap(mode, phase) for mode in modes])
         lit = (design > 0.) & (np.abs(v) > 0.)
         if not lit.any():
             break
-        gain = np.abs(v[lit]) / design[lit]
-        weight = np.abs(a[lit]) * gain.mean() / gain
-        a[lit] = weight * np.exp(1j * np.angle(v[lit]))
+        w = weight[lit] * design[lit] / np.abs(v[lit])
+        weight[lit] = np.clip(w / w.mean(), 1. / LIMIT, LIMIT)
+        a[lit] = weight[lit] * design[lit] * np.exp(1j * np.angle(v[lit]))
     return a
 
 

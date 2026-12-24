@@ -50,16 +50,23 @@ class QHologramWorker(QtCore.QObject):
                  parent: QtCore.QObject | None = None) -> None:
         super().__init__(parent)
         self.backend = backend
+        self._memory: dict = {}     # where the last iterations ended
 
-    @QtCore.Slot(object, object)
-    def compute(self, pattern: Iterable[TrapSpec], optics: Optics) -> None:
+    @QtCore.Slot(object, object, int)
+    def compute(self,
+                pattern: Iterable[TrapSpec],
+                optics: Optics,
+                iterations: int) -> None:
         '''Compute the hologram of a pattern and emit ``done``.
 
-        Emits ``failed`` with the reason if the computation raises an
-        exception.
+        The iterations go on from those of the last hologram.  Emits
+        ``failed`` with the reason if the computation raises an exception.
         '''
         try:
-            hologram = self.backend.hologram(pattern, optics)
+            hologram = self.backend.hologram(pattern,
+                                             optics,
+                                             iterations,
+                                             self._memory)
         except Exception as ex:
             logger.exception('hologram computation failed')
             self.failed.emit(str(ex))

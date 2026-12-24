@@ -77,7 +77,14 @@ superposition, :cite:t:`curtis2002` adjust them by iteration, in the manner of
 Gerchberg and Saxton, and calculate the light only at the traps;
 :cite:t:`dileonardo2007` also adjust the weight of each trap until all are as
 bright as they should be.  :cite:t:`polin2005` change the hologram itself, a
-pixel at a time.  QHOT does none of this: its hologram is the superposition.
+pixel at a time.
+
+QHOT can do the same with weights and phases, if ``iterations`` in the CGH tab
+is not 0.  In place of the light at a point it uses the light in the mode of
+each trap, as Curtis and Polin and their coauthors do for vortices, so it works
+for traps of every kind (:func:`~QHOT.lib.holograms.reference.optimize`).
+Efficiency improves for regular arrays above all; for an irregular pattern the
+gain is that each trap is as bright as it should be.
 
 Structured traps
 ----------------

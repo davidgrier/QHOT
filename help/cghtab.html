@@ -74,6 +74,23 @@
   <dt>thetac</dt>
   <dd>Rotation of the camera relative to the SLM [degrees]</dd>
 </dl>
+
+<h3>Optimization</h3>
+<dl>
+  <dt>iterations</dt>
+  <dd>How many times QHOT improves a hologram after the traps or the
+    calibration change, so that each trap gets the light that its amplitude
+    asks for.  At 0 it does not, and some traps are brighter than others:
+    a little in an irregular pattern, a lot in a regular array.  1 to 3 are
+    enough for most patterns, and 10 to 30 for a large array.  The traps
+    follow the mouse at any setting, because QHOT makes one improvement at a
+    time.  It is not part of the calibration, but is saved with it.
+    <p>QHOT makes the improvements in the hologram, and does not change the
+    traps: the <a href="trapstab.html">Traps tab</a> still shows the
+    amplitudes and phases that you gave them.  The phases are only where it
+    begins, so when <i>iterations</i> is not 0 the relative phases of the
+    traps in the hologram are not those in the table.</p></dd>
+</dl>
 <hr>
 </body>
 </html>

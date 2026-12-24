@@ -111,6 +111,29 @@ class TestBackend(unittest.TestCase):
                         self.backend.hologram(pattern, self.o, iterations),
                         ref.hologram(pattern, self.o, iterations))
 
+    def test_iterations_go_on_from_the_memory(self):
+        for name, traps in patterns():
+            with self.subTest(name):
+                pattern, memory = specs(traps), {}
+                for _ in range(3):
+                    h = self.backend.hologram(pattern, self.o, 1, memory)
+                self.assertAgrees(h, ref.hologram(pattern, self.o, 3))
+
+    def test_the_memory_follows_a_trap_that_moves_and_forgets_one_that_goes(self):
+        a, b, c = tweezer(10, 12, 0., 1.), tweezer(40, 30, 0., 2.), \
+            QVortex(r=(25, 40, 0.), ell=2, phase=3.)
+        memory = {}
+        self.backend.hologram(specs([a, b, c]), self.o, 2, memory)
+        found = self.backend._recall(specs([a, b, c]), memory)
+        self.assertFalse(np.isclose(found, 1.).any())
+        a.r, c.ell = (12., 13., 1.), 3
+        new = tweezer(5, 5, 0., 4.)
+        np.testing.assert_array_equal(
+            self.backend._recall(specs([new, c, a]), memory),
+            [1., found[2], found[0]])
+        self.backend.hologram(specs([a]), self.o, 1, memory)
+        self.assertEqual(len(memory), 1)
+
     def test_traps_without_light_are_left_out_of_the_optimization(self):
         dark = [tweezer(5, 5, amplitude=0.),
                 QRingTrap(r=(20, 9, 0), radius=0., ell=2, phase=0.),

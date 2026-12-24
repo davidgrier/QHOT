@@ -19,10 +19,10 @@ history of the repository.  When an item is finished, delete it.
   - [ ] Dragging is smooth at the full size of the SLM (1920 x 1080).  With
         vortices and rings, compare the numba and PyTorch backends.
   - [ ] A full task queue runs from start to finish.
-- [ ] **Share Video**: rehearse with several phones.  Does the Wi-Fi let them
+- [ ] **Share the video**: rehearse with several phones.  Does the Wi-Fi let them
       reach the computer and carry the traffic (2 to 7 Mb/s for each phone)?
       Is dragging still smooth while the video is shared?
-- [ ] **Control from Tablet**, with particles: do they follow a finger at
+- [ ] **Control from a tablet**, with particles: do they follow a finger at
       `QTouchControl.speed` (500 pixels per second)?  If not, lower it.  Then
       decide about encryption: it works on plain http, so somebody on the same
       network could take over the traps.
@@ -56,8 +56,8 @@ Nobody is waiting for these.  Build one when somebody needs it.
 - Rotate a group in three dimensions.
 - Copy and paste a group.
 - Give positions in micrometers.
-- On the tablet: pinch to change z, turn a group with two fingers, and a
-  signal when a particle is lost, which the finger hides.
+- On the tablet: pinch to change z, and a signal when a particle is lost,
+  which the finger hides.
 
 **Tasks**
 

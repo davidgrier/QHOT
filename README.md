@@ -33,6 +33,7 @@ in real time using a live camera feed.
 - Video recording, with the settings of the camera, the calibration and the
   traps in a file beside each video
 - Live video on the phones and tablets of visitors, by scanning a QR code
+- Traps that you move by touch, on a tablet
 - Configuration save/restore via TOML
 - Full unit-test suite (1800+ tests)
 
@@ -46,7 +47,7 @@ in real time using a live camera feed.
 - numpy ≥ 1.24
 - scipy ≥ 1.10
 - tomlkit ≥ 0.11
-- QVideo ≥ 4.37.0
+- QVideo ≥ 4.38.0
 
 ## Tested hardware
 

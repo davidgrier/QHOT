@@ -164,6 +164,18 @@
                 </layout>
                </widget>
        </widget>
+       <widget class="QScrollArea" name="shareScroll">
+        <property name="frameShape">
+         <enum>QFrame::NoFrame</enum>
+        </property>
+        <property name="widgetResizable">
+         <bool>true</bool>
+        </property>
+        <attribute name="title">
+         <string>Share</string>
+        </attribute>
+               <widget class="QShareWidget" name="share"/>
+       </widget>
        <widget class="QScrollArea" name="helpScroll">
         <property name="frameShape">
          <enum>QFrame::NoFrame</enum>
@@ -264,9 +276,6 @@
     <addaction name="actionSaveQueueAs"/>
     <addaction name="separator"/>
     <addaction name="menuExport"/>
-    <addaction name="actionShareVideo"/>
-    <addaction name="actionControlTablet"/>
-    <addaction name="separator"/>
     <addaction name="menuPreferences"/>
     <addaction name="separator"/>
     <addaction name="actionQuit"/>
@@ -327,16 +336,6 @@
   <action name="actionSaveImage">
    <property name="text">
     <string>Save Image</string>
-   </property>
-  </action>
-  <action name="actionShareVideo">
-   <property name="text">
-    <string>Share Video ...</string>
-   </property>
-  </action>
-  <action name="actionControlTablet">
-   <property name="text">
-    <string>Control from Tablet ...</string>
    </property>
   </action>
   <action name="actionQuit">
@@ -439,6 +438,11 @@
    <class>QSLMWidget</class>
    <extends>QGraphicsView</extends>
    <header>QHOT.lib.qslmwidget</header>
+  </customwidget>
+  <customwidget>
+   <class>QShareWidget</class>
+   <extends>QWidget</extends>
+   <header>QHOT.lib.qsharewidget</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -10,12 +10,13 @@ if TYPE_CHECKING:
     from .qimagefile import QImageFile
     from .qjsondocument import QJsonDocument
     from .qsavefile import QSaveFile
+    from .qsharewidget import QShareWidget
     from .qslm import QSLM
     from .qslmwidget import QSLMWidget
     from .qtomldocument import QTomlDocument
 
 __all__ = ('QDocument QFileAction QImageFile QJsonDocument QSLM '
-           'QSLMWidget QSaveFile QTomlDocument '
+           'QSLMWidget QSaveFile QShareWidget QTomlDocument '
            'build_parser cgh_parser choose_backend choose_cgh '
            'choose_slm configure_logging').split()
 

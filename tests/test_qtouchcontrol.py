@@ -269,6 +269,89 @@ class TestGrouping(TouchCase):
         self.assertFalse(self.overlay.undoStack.canUndo())
 
 
+class TestTurning(TouchCase):
+
+    '''Two fingers on one group.'''
+
+    def setUp(self):
+        super().setUp()
+        self.overlay.clearTraps()
+        self.left = QTweezer(r=(200., 200., 1.))
+        self.right = QTweezer(r=(300., 200., 1.))
+        self.pair = QTrapGroup(r=(250., 200., 1.))
+        self.pair.addTrap([self.left, self.right])
+        self.overlay.addTrap(self.pair)
+        self.send('start', 200., 200., self.left, 0)
+        self.send('start', 300., 200., self.right, 1)
+
+    def lift(self, left, right):
+        self.send('move', *left, self.left, 0)
+        self.send('move', *right, self.right, 1)
+        self.send('end', *left, self.left, 0)
+        self.send('end', *right, self.right, 1)
+        self.settle()
+
+    def test_the_traps_stay_under_the_fingers(self):
+        self.lift((250., 150.), (250., 250.))
+        self.assertAt(self.left, 250., 150., 1.)
+        self.assertAt(self.right, 250., 250., 1.)
+        self.assertAt(self.pair, 250., 200., 1.)
+
+    def test_it_turns_about_a_finger_that_rests(self):
+        self.lift((200., 200.), (200., 300.))
+        self.assertAt(self.left, 200., 200., 1.)
+        self.assertAt(self.right, 200., 300., 1.)
+        self.assertAt(self.pair, 200., 250., 1.)
+
+    def test_fingers_that_move_together_only_move_it(self):
+        self.lift((220., 230.), (320., 230.))
+        self.assertAt(self.left, 220., 230., 1.)
+        self.assertAt(self.right, 320., 230., 1.)
+
+    def test_the_size_does_not_change(self):
+        self.lift((150., 200.), (350., 200.))
+        self.assertAt(self.left, 200., 200., 1.)
+        self.assertAt(self.right, 300., 200., 1.)
+
+    def test_it_goes_on_past_half_a_turn(self):
+        hold, = self.touch._holds
+        for angle in np.radians(range(0, 541, 30)):
+            x, y = 200. + 100. * np.cos(angle), 200. + 100. * np.sin(angle)
+            self.send('move', x, y, self.right, 1)
+        self.assertAlmostEqual(hold.turn, 3. * np.pi)
+
+    def test_one_finger_goes_on_after_the_other_lifts(self):
+        self.send('move', 200., 300., self.right, 1)
+        self.send('end', 200., 300., self.right, 1)
+        self.send('move', 240., 210., self.left, 0)
+        self.send('end', 240., 210., self.left, 0)
+        self.settle()
+        self.assertAt(self.left, 240., 210., 1.)
+        self.assertAt(self.right, 240., 310., 1.)
+
+    def test_no_trap_goes_faster_than_the_speed(self):
+        self.touch.speed = 200.
+        steps = [self.right.r]
+        self.pair.changed.connect(lambda: steps.append(self.right.r))
+        self.lift((200., 200.), (200., 300.))
+        far = max(np.hypot(*(b - a)[:2])
+                  for a, b in zip(steps, steps[2:], strict=False))
+        self.assertLessEqual(far, 2 * 6.01)     # two signals for each step
+        self.assertAt(self.right, 200., 300., 1.)
+
+    def test_it_is_undone_and_redone_as_one(self):
+        self.lift((250., 200.), (250., 300.))
+        stack = self.overlay.undoStack
+        stack.undo()
+        self.assertFalse(stack.canUndo())
+        self.assertAt(self.pair, 250., 200., 1.)
+        self.assertAt(self.left, 200., 200., 1.)
+        self.assertAt(self.right, 300., 200., 1.)
+        stack.redo()
+        self.assertAt(self.left, 250., 200., 1.)
+        self.assertAt(self.right, 250., 300., 1.)
+
+
 class TestTapping(TouchCase):
 
     def test_beside_the_traps_adds_one_that_can_be_undone(self):

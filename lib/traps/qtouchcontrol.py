@@ -2,17 +2,18 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import count
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from qtpy import QtCore
 
 from QHOT.lib.traps.commands import (MoveCommand, RegroupCommand,
-                                     RemoveTrapCommand)
+                                     RemoveTrapCommand, RotateCommand)
 from QHOT.lib.traps.grouping import break_group, group_within, structure
 from QHOT.lib.traps.qtrap import QTrap
+from QHOT.lib.traps.qtrapgroup import QTrapGroup
 from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 
 
@@ -22,7 +23,10 @@ __all__ = ['QTouchControl']
 @dataclass
 class Hold:
 
-    '''A trap or group that a finger moves.
+    '''A trap or group that one finger moves, or two move and turn.
+
+    With two fingers a group moves so that it stays where it is under both,
+    as far as it can without changing its size.
 
     Attributes
     ----------
@@ -30,20 +34,95 @@ class Hold:
         The top-level trap or group.
     origin : numpy.ndarray
         Where it was when the finger took it.
-    grip : numpy.ndarray
-        From the center of the group to the finger [pixels].
+    snapshot : dict
+        Where its members were (:meth:`QTrapGroup.snapshot`), empty for a trap
+        that is no group.
+    radius : float
+        The distance of its outermost member from its center [pixels].
     target : numpy.ndarray
-        Where the finger wants it.
-    finger : int or None
-        The finger, or ``None`` when it has let go and the group is still on
-        its way.
+        Where the fingers want it.
+    turn : float
+        How far they want it turned since it was taken [rad].
+    angle : float
+        How far it is turned.
+    fingers : dict
+        Where each finger is.  It is empty when they have let go and the group
+        is still on its way.
     '''
 
     group: QTrap
     origin: np.ndarray
-    grip: np.ndarray
+    snapshot: dict
+    radius: float
     target: np.ndarray
-    finger: int | None
+    turn: float = 0.
+    angle: float = 0.
+    fingers: dict[int, np.ndarray] = field(default_factory=dict)
+
+    @classmethod
+    def of(cls, group: QTrap) -> Hold:
+        '''Return the hold of a trap or group that no finger is on yet.'''
+        r = group.r
+        snapshot = {}
+        radius = 0.
+        if isinstance(group, QTrapGroup):
+            snapshot = group.snapshot()
+            radius = max((float(np.hypot(*(leaf.r - r)[:2]))
+                          for leaf in group.leaves()), default=0.)
+        return cls(group, r, snapshot, radius, r[:2].copy())
+
+    def add(self, finger: int, at: np.ndarray) -> None:
+        '''Put a finger on the group.'''
+        self.fingers[finger] = at
+        self._start()
+
+    def remove(self, finger: int) -> None:
+        '''Lift a finger; the group goes on to where the fingers want it.'''
+        del self.fingers[finger]
+        self._start()
+
+    def _start(self) -> None:
+        '''Go on from here with the fingers that there are.'''
+        self._from = (list(self.fingers.values()), self.target, self.turn)
+
+    def move(self, finger: int, at: np.ndarray) -> None:
+        '''Move a finger, and work out where the group should be.'''
+        self.fingers[finger] = at
+        before, target, turn = self._from
+        now = list(self.fingers.values())
+        angle = 0.
+        if len(now) == 2:
+            (ax, ay), (bx, by) = before[1] - before[0], now[1] - now[0]
+            angle = float(np.arctan2(ax * by - ay * bx, ax * bx + ay * by))
+            # more than half a turn goes on, and does not turn back
+            past = self.turn - turn - angle
+            angle += 2. * np.pi * round(past / (2. * np.pi))
+        c, s = np.cos(angle), np.sin(angle)
+        x, y = target - np.mean(before, axis=0)
+        self.turn = turn + angle
+        self.target = (np.mean(now, axis=0)
+                       + np.array([c * x - s * y, s * x + c * y]))
+
+    def step(self, reach: float) -> bool:
+        '''Bring the group nearer to where the fingers want it, no trap by
+        more than *reach* [pixels].  Return whether it is there.'''
+        r = self.group.r
+        way = self.target - r[:2]
+        left = self.turn - self.angle
+        distance = float(np.hypot(*way)) + abs(left) * self.radius
+        if distance > 0.:
+            share = min(1., reach / distance)
+            r[:2] += share * way
+            self.group.r = r
+            if left:
+                self.angle += share * left
+                cast(QTrapGroup, self.group).rotate(self.angle, self.moved())
+        return distance <= reach
+
+    def moved(self) -> dict:
+        '''Where the members would be if the group had not turned.'''
+        shift = self.group.r - self.origin
+        return {key: r + shift for key, r in self.snapshot.items()}
 
 
 class QTouchControl(QtCore.QObject):
@@ -56,7 +135,7 @@ class QTouchControl(QtCore.QObject):
     faster than the fluid lets the particle follow loses it, and because
     the network delivers the touches in bursts.  When the finger lifts, the
     trap goes on to where it was let go.  Fingers can move several traps at
-    once.
+    once, and two fingers on one group turn it.
 
     A finger that begins beside the traps draws a box, which groups the traps
     in it, and one that rests on a trap of a group takes it out, as the
@@ -185,23 +264,28 @@ class QTouchControl(QtCore.QObject):
         elif touch.kind == 'double':
             self._toggle(touch.mark, finger)
         for hold in self._holds:
-            if hold.finger == touch.finger and touch.kind in ('move', 'end'):
-                hold.target = finger - hold.grip
+            if (touch.finger in hold.fingers
+                    and touch.kind in ('move', 'end')):
+                hold.move(touch.finger, finger)
                 if touch.kind == 'end':
-                    hold.finger = None
+                    hold.remove(touch.finger)
 
     def _grab(self, finger: int, mark: int | None, at: np.ndarray) -> None:
-        '''Take the trap of a mark, unless the mouse or a finger has it.'''
+        '''Take the trap of a mark, unless the mouse has it, or fingers do
+        already: one for a trap, two for a group.'''
         group = self._groupOf(mark)
         if group is None or self._mouseHas(group):
             return
         for hold in list(self._holds):
             if hold.group is group:
-                if hold.finger is not None:
+                if len(hold.fingers) == 1 and isinstance(group, QTrapGroup):
+                    hold.add(finger, at)
+                if hold.fingers:
                     return
                 self._finish(hold)      # taken again before it arrived
-        r = group.r
-        self._holds.append(Hold(group, r, at - r[:2], r[:2].copy(), finger))
+        hold = Hold.of(group)
+        hold.add(finger, at)
+        self._holds.append(hold)
         self._overlay.setGroupBrush(group, self._overlay.State.ACTIVE)
         if not self._steps.isActive():
             self._clock.start()
@@ -256,16 +340,8 @@ class QTouchControl(QtCore.QObject):
         elapsed = min(self._clock.restart(), 2 * self.INTERVAL)
         reach = self.speed * elapsed / 1000.
         for hold in list(self._holds):
-            if self._mouseHas(hold.group):
-                self._finish(hold)
-                continue
-            r = hold.group.r
-            way = hold.target - r[:2]
-            distance = float(np.hypot(*way))
-            if distance > 0.:
-                r[:2] += way * min(1., reach / distance)
-                hold.group.r = r
-            if hold.finger is None and distance <= reach:
+            if (self._mouseHas(hold.group)
+                    or (hold.step(reach) and not hold.fingers)):
                 self._finish(hold)
         if not self._holds:
             self._steps.stop()
@@ -273,8 +349,16 @@ class QTouchControl(QtCore.QObject):
     def _finish(self, hold: Hold) -> None:
         '''Let go of a trap, and make its move one that can be undone.'''
         self._holds.remove(hold)
+        stack = self._overlay.undoStack
+        turned = abs(hold.angle) > 1e-10
+        if turned:                      # one step to undo, not two
+            stack.beginMacro('Rotate group')
         if not np.allclose(hold.group.r, hold.origin):
-            self._overlay.undoStack.push(MoveCommand(hold.group, hold.origin))
+            stack.push(MoveCommand(hold.group, hold.origin))
+        if turned:
+            group = cast(QTrapGroup, hold.group)
+            stack.push(RotateCommand(group, hold.moved()))
+            stack.endMacro()
         if not self._mouseHas(hold.group):
             self._overlay.rest(hold.group)
 

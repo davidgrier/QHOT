@@ -150,36 +150,47 @@ class WindowCase(unittest.TestCase):
 
 class TestSharing(WindowCase):
 
-    '''The video on the phones of visitors.'''
+    '''The Share tab: the video on the phones of visitors.'''
+
+    def setUp(self):
+        super().setUp()
+        self.share = self.window.share
+        self.addCleanup(self.share.stop)
+
+    def title(self):
+        tabs = self.window.tabWidget
+        return tabs.tabText(tabs.indexOf(self.window.shareScroll))
 
     def test_it_is_off_until_it_is_asked_for(self):
-        self.assertFalse(self.window.web.isRunning())
+        self.assertFalse(self.share.web.isRunning())
+        self.assertFalse(self.share.tablet.isRunning())
+        self.assertEqual(self.title(), 'Share')
 
-    def test_a_phone_gets_the_page_while_the_window_is_open(self):
-        window = self.window
-        window.actionShareVideo.trigger()
-        self.addCleanup(window.share.close)
-        self.assertTrue(window.share.isVisible())
-        url = f'http://127.0.0.1:{window.web.port}/'
+    def test_a_phone_gets_the_page_while_the_switch_is_on(self):
+        self.share.watch.click()
+        url = f'http://127.0.0.1:{self.share.web.port}/'
         with urllib.request.urlopen(url, timeout=5) as page:
             self.assertEqual(page.status, 200)
-        window.share.close()
-        self.assertFalse(window.web.isRunning())
+        self.share.watch.click()
+        self.assertFalse(self.share.web.isRunning())
+
+    def test_the_tab_says_so_in_every_tab(self):
+        self.share.watch.click()
+        self.assertEqual(self.title(), 'Share ●')
+        self.share.watch.click()
+        self.assertEqual(self.title(), 'Share')
 
     def test_it_shows_what_the_screen_shows_and_is_view_only(self):
-        window = self.window
-        window.actionShareVideo.trigger()
-        self.addCleanup(window.share.close)
-        self.assertIs(window.web.source, window.sharedSource)
-        self.assertIs(window.sharedSource.source, window.videoScreen)
-        self.assertFalse(window.web.controlAvailable)
+        self.share.watch.click()
+        self.assertIs(self.share.web.source, self.share._pictures)
+        self.assertIs(self.share._pictures.source, self.window.videoScreen)
+        self.assertFalse(self.share.web.controlAvailable)
 
     def test_no_pictures_are_taken_when_nothing_is_shared(self):
-        window = self.window
-        window.actionShareVideo.trigger()
-        window.share.close()
-        self.assertIsNone(window.web.source)
-        with patch.object(window.sharedSource, '_picture') as picture:
+        self.share.watch.click()
+        self.share.watch.click()
+        self.assertIsNone(self.share.web.source)
+        with patch.object(self.share._pictures, '_picture') as picture:
             QtTest.QTest.qWait(300)
         picture.assert_not_called()
 
@@ -188,30 +199,65 @@ class TestControlFromATablet(WindowCase):
 
     def setUp(self):
         super().setUp()
-        self.window.actionControlTablet.trigger()
-        self.addCleanup(self.window.tabletDialog.close)
+        self.share = self.window.share
+        self.addCleanup(self.share.stop)
+        self.share.watch.click()
+        self.share.control.click()
+
+    def test_one_code_is_shown_at_a_time(self):
+        share = self.share
+        self.assertTrue(share.watchPanel.isHidden())
+        self.assertFalse(share.controlPanel.isHidden())
+        self.assertIn(share.web.url, share.address.text())
+        share.control.click()
+        self.assertFalse(share.watchPanel.isHidden())
+        self.assertTrue(share.controlPanel.isHidden())
+        self.assertTrue(share.address.isHidden())
+
+    def test_visitors_go_on_watching(self):
+        self.assertTrue(self.share.web.isRunning())
+        self.share.control.click()
+        self.assertTrue(self.share.web.isRunning())
+
+    def test_it_ends_with_the_sharing_and_does_not_come_back(self):
+        self.share.watch.click()
+        self.assertFalse(self.share.tablet.isRunning())
+        self.assertFalse(self.share.control.isEnabled())
+        self.share.watch.click()
+        self.assertFalse(self.share.control.isChecked())
 
     def test_it_needs_pairing_and_the_operator(self):
-        tablet = self.window.tablet
+        tablet = self.share.tablet
         self.assertTrue(tablet.isRunning())
         self.assertTrue(tablet.access)
         self.assertTrue(tablet.controlAvailable)
         self.assertIsNone(tablet.controller)
 
-    def test_closing_the_window_ends_it(self):
+    def test_it_pairs_only_while_the_code_is_on_the_screen(self):
         window = self.window
-        window.tabletDialog.close()
-        self.assertFalse(window.tablet.isRunning())
-        self.assertFalse(window.touch._looks.isActive())
-        self.assertEqual(window.tablet.viewers, [])
+        tabs, shown = window.tabWidget, window.tabWidget.currentIndex()
+        self.addCleanup(tabs.setCurrentIndex, shown)
+        window.show()
+        tabs.setCurrentWidget(window.shareScroll)
+        self.assertTrue(self.share.tablet.pairing)
+        tabs.setCurrentIndex(0)
+        self.assertFalse(self.share.tablet.pairing)
+        self.assertTrue(self.share.tablet.isRunning())
+
+    def test_the_switch_ends_it(self):
+        self.share.control.click()
+        self.assertFalse(self.share.tablet.isRunning())
+        self.assertFalse(self.share.touch._looks.isActive())
+        self.assertEqual(self.share.tablet.viewers, [])
 
     def test_a_camera_that_is_lost_ends_it(self):
         self.window._onCameraLost('unplugged')
-        self.assertFalse(self.window.tablet.isRunning())
+        self.assertFalse(self.share.tablet.isRunning())
+        self.assertFalse(self.share.control.isChecked())
 
     def test_a_trap_can_go_as_far_as_the_image(self):
         height, width = self.window.videoScreen.image.image.shape[:2]
-        self.assertEqual(self.window._imageSize(), (width, height))
+        self.assertEqual(self.share._imageSize(), (width, height))
 
 
 class TestTheHologramFollowsTheTraps(WindowCase):
@@ -913,7 +959,7 @@ class TestTheWindowFollowsTheCamera(unittest.TestCase):
 
     def test_the_panels_scroll(self):
         tabs = self.window.tabWidget
-        self.assertEqual(tabs.count(), 7)
+        self.assertEqual(tabs.count(), 8)
         for n in range(tabs.count()):
             with self.subTest(tabs.tabText(n)):
                 page = tabs.widget(n)

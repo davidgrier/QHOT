@@ -4,14 +4,16 @@
 
 ### Added
 
-- **The shared video shows the traps**: visitors see on their phones what the
-  screen shows, with the markers.  Edit > Toggle Overlay hides them.
-- **Move the traps from a tablet.**  File > Control from Tablet pairs a tablet
-  with a QR code.  Once you allow it, a finger drags a trap or a group, several
-  fingers drag several, and a double tap adds a trap or removes one.  Draw
-  a box around traps to group them, and hold one to take it out.  The traps
-  follow at a limited speed, and Undo works.  You can take control back at any
-  time.  It needs QVideo 4.37.
+- **A Share tab**, in place of File > Share Video.  *Share the video* shows the
+  video to a group, as before.  The visitors now see the traps too;
+  Edit > Toggle Overlay hides them.  The name of the tab has a dot while
+  the video is shared.
+- **Move the traps from a tablet.**  *Remote control*, in the Share tab, pairs a
+  tablet with a QR code.  Once you allow it, a finger drags a trap or a group,
+  several fingers drag several, and two fingers on one group turn it.  A double
+  tap adds a trap or removes one.  Draw a box around traps to group them, and
+  hold one to take it out.  The traps follow at a limited speed, and Undo
+  works.  You can take control back at any time.  It needs QVideo 4.38.
 
 ## [2.8.0] — 2026-12-24
 

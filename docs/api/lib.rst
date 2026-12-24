@@ -43,6 +43,12 @@ QScreenSource
 .. automodule:: QHOT.lib.qscreensource
    :members:
 
+QShareWidget
+------------
+
+.. automodule:: QHOT.lib.qsharewidget
+   :members:
+
 QSidecar
 --------
 

@@ -21,8 +21,7 @@ history of the repository.  When an item is finished, delete it.
   - [ ] A full task queue runs from start to finish.
 - [ ] **Share Video**: rehearse with several phones.  Does the Wi-Fi let them
       reach the computer and carry the traffic (2 to 7 Mb/s for each phone)?
-      Then decide whether visitors need to see the traps.  QVideo's page
-      would draw them; the traps are described here.
+      Is dragging still smooth while the video is shared?
 - [ ] **`CupyBackend` on an NVIDIA GPU.**  It is tested only against a NumPy
       stand-in, so it is never chosen automatically.
 

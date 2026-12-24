@@ -103,7 +103,7 @@ qhot.py (QHOTWindow)
 
 **A recording is of the camera, unless a task asks for the screen** (`source='screen'`): `lib/qscreensource.py` takes a picture of the screen for each frame that it shows, only while the recorder listens.  Do not use `QVideoScreen.composite` for it: that changes `newFrame` for everybody, and the Uniformity tab would plot the markers.  The window gives the recorder its camera back when a recording ends.
 
-**Sharing the video** (`File > Share Video`) is QVideo's `QWebScreen` and `QWebShareDialog`, for groups of visitors who watch on their own phones.  It is view only, needs no pairing, and runs only while the window with the QR code is open, so nothing is served that the operator does not see.  It shows what the screen shows (the filter pipeline) without the traps.
+**Sharing the video** (`File > Share Video`) is QVideo's `QWebScreen` and `QWebShareDialog`, for groups of visitors who watch on their own phones.  It is view only, needs no pairing, and runs only while the window with the QR code is open, so nothing is served that the operator does not see.  It shows what the screen shows, with the traps: its source is a second `QScreenSource` (`sharedSource`), limited to the rate that is sent, because a picture takes the time of the interface (about 9 ms at 1280 x 1024), and connected only while the window is open.
 
 **A lock is a guard for the mouse.**  A locked trap or group is not dragged, scrolled or rotated by the mouse (`Gestures`), and nothing else: the Traps tab, the tasks and code still move it, and the lock of a group is not a lock of its members.  That is how it is meant (decided 2026-11-14); do not extend it without asking.
 

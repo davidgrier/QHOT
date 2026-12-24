@@ -179,16 +179,18 @@ class QHOT(QtWidgets.QMainWindow):
         layout = cast(QtWidgets.QVBoxLayout, self.uniformityTab.layout())
         self.uniformity = QUniformityWidget(self.videoScreen)
         layout.addWidget(self.uniformity)
-        # small and slow enough for a room full of phones
-        self.web = QWebScreen(self.filter.pipeline,
-                              access=False,
-                              maxWidth=800,
-                              framerate=10)
+        # small and slow enough for a room full of phones; it has a source
+        # only while the video is shared
+        self.web = QWebScreen(access=False, maxWidth=800, framerate=10)
         self.share = QWebShareDialog(self.web, self)
         self.dvr.source = self.source
         # for the tasks that record the traps as they move
         self.screenSource = QScreenSource(self.videoScreen, self)
         self.source.lost.connect(self.screenSource.lost)
+        # for the visitors, who see the traps too
+        self.sharedSource = QScreenSource(self.videoScreen,
+                                          self,
+                                          framerate=self.web.framerate)
         self.cghTree.cgh = self.cgh
         # often enough for the eye, for hundreds of traps
         self._phaseTimer = QtCore.QTimer(self)
@@ -329,7 +331,7 @@ class QHOT(QtWidgets.QMainWindow):
         self.traps.edited.connect(overlay.editTrap)
         self.cgh.follow(overlay)
         self.actionShareVideo.triggered.connect(self.shareVideo)
-        self.share.finished.connect(self.web.stop)
+        self.share.finished.connect(self._stopSharing)
         self.menuAddTrap.aboutToShow.connect(self._placeNewTraps)
         self.menuAddTrap.trapRequested.connect(self._onTrapRequested)
 
@@ -438,11 +440,19 @@ class QHOT(QtWidgets.QMainWindow):
     def shareVideo(self) -> None:
         '''Serve the video to phones and tablets, and show the QR code.
 
-        Closing the window with the code ends it.
+        They show what the video screen shows, with the traps.  Closing the
+        window with the code ends it.
         '''
+        self.web.source = self.sharedSource
         self.web.start(fallback=True)
         self.share.show()
         self.share.raise_()
+
+    @QtCore.Slot()
+    def _stopSharing(self) -> None:
+        '''Stop the server, and the pictures that are taken for it.'''
+        self.web.stop()
+        self.web.source = None
 
     @QtCore.Slot()
     def saveSettings(self) -> None:

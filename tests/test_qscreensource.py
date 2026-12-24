@@ -76,6 +76,18 @@ class TestThePictures(unittest.TestCase):
         self.screen.framerate = 25
         self.assertEqual(self.source.fps, 25.)
 
+    def test_it_takes_no_more_pictures_than_it_is_asked_for(self):
+        self.show()
+        source = QScreenSource(self.screen, framerate=10)
+        pictures = []
+        source.newFrame.connect(lambda picture, _: pictures.append(picture))
+        times = [100. + n / 30. for n in range(60)]        # two seconds
+        with patch('QHOT.lib.qscreensource.perf_counter', side_effect=times):
+            for _ in times:
+                source._grab(self.frame, None)
+        self.assertAlmostEqual(len(pictures), 20, delta=1)
+        self.assertAlmostEqual(source.fps, 10., delta=0.6)
+
     def test_an_odd_size_is_made_even_for_the_encoders(self):
         self.frame = self.frame[:-1, :-1]
         self.assertEqual(self.show().shape, (478, 638, 3))

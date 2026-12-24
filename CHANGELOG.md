@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The shared video shows the traps**: visitors see on their phones what the
+  screen shows, with the markers.  Edit > Toggle Overlay hides them.
+
 ## [2.8.0] — 2026-12-24
 
 Before you update: the default position of the optical axis on the SLM (`xs`

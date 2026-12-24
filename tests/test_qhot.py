@@ -167,9 +167,21 @@ class TestSharing(WindowCase):
         self.assertFalse(window.web.isRunning())
 
     def test_it_shows_what_the_screen_shows_and_is_view_only(self):
-        web = self.window.web
-        self.assertIs(web.source, self.window.videoScreen.source)
-        self.assertFalse(web.controlAvailable)
+        window = self.window
+        window.actionShareVideo.trigger()
+        self.addCleanup(window.share.close)
+        self.assertIs(window.web.source, window.sharedSource)
+        self.assertIs(window.sharedSource.source, window.videoScreen)
+        self.assertFalse(window.web.controlAvailable)
+
+    def test_no_pictures_are_taken_when_nothing_is_shared(self):
+        window = self.window
+        window.actionShareVideo.trigger()
+        window.share.close()
+        self.assertIsNone(window.web.source)
+        with patch.object(window.sharedSource, '_picture') as picture:
+            QtTest.QTest.qWait(300)
+        picture.assert_not_called()
 
 
 class TestTheHologramFollowsTheTraps(WindowCase):

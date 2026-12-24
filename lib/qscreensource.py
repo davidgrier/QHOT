@@ -1,4 +1,5 @@
-'''The video screen as a source of frames, for a recording of what it shows.'''
+'''The video screen as a source of frames: for a recording of what it shows,
+or for visitors who watch.'''
 from __future__ import annotations
 
 from collections import deque
@@ -17,7 +18,7 @@ __all__ = ['QScreenSource']
 
 class QScreenSource(FrameSink, QtCore.QObject):
 
-    '''What a video screen shows, as a source that a recorder can record.
+    '''What a video screen shows, as a source for a recorder or a web page.
 
     The frames of the camera do not have the markers of the traps, which
     the screen draws over them.  This takes a picture of the screen for
@@ -37,6 +38,10 @@ class QScreenSource(FrameSink, QtCore.QObject):
         The screen.
     parent : QObject, optional
         Its owner.
+    framerate : float, optional
+        The most pictures a second.  A picture takes the time of the
+        interface, so ask for no more than are used.  Default: one for
+        each frame that the screen shows.
 
     Signals
     -------
@@ -54,8 +59,11 @@ class QScreenSource(FrameSink, QtCore.QObject):
 
     def __init__(self,
                  screen: Any,
-                 parent: QtCore.QObject | None = None) -> None:
+                 parent: QtCore.QObject | None = None,
+                 framerate: float | None = None) -> None:
         super().__init__(parent)
+        self._interval = 1. / framerate if framerate else 0.    # [s]
+        self._next = 0.                     # when a picture is due [s]
         self._times: deque[float] = deque(maxlen=30)    # of frames shown [s]
         self.source = screen
 
@@ -82,7 +90,12 @@ class QScreenSource(FrameSink, QtCore.QObject):
     @QtCore.Slot(np.ndarray, object)
     def _grab(self, frame: np.ndarray, info: object) -> None:
         '''Take a picture of the screen, if somebody wants it.'''
-        self._times.append(perf_counter())
+        now = perf_counter()
+        if now < self._next:
+            return
+        # on a clock of its own, so that the rate is right on the average
+        self._next = max(self._next + self._interval, now)
+        self._times.append(now)
         if self.receivers(self.newFrame):
             height, width = frame.shape[:2]
             self.newFrame.emit(self._picture(width, height), info)

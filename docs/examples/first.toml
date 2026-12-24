@@ -1,0 +1,24 @@
+# Move all of the traps to the right and back, twice, and record the screen.
+[[tasks]]
+type = "StartRecording"
+source = "screen"
+
+[[tasks]]
+type = "BeginRepeat"
+
+[[tasks]]
+type = "MoveTraps"
+dx = 100
+step = 2
+
+[[tasks]]
+type = "MoveTraps"
+dx = -100
+step = 2
+
+[[tasks]]
+type = "Repeat"
+n = 2
+
+[[tasks]]
+type = "StopRecording"

@@ -22,9 +22,10 @@ traps in real time using a live camera feed.
    :maxdepth: 2
    :caption: Contents
 
+   first_session
    background
-   architecture
    queues
+   architecture
    api/application
    api/lib
    api/holograms

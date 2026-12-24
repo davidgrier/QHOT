@@ -60,6 +60,21 @@ class TestTheExample(unittest.TestCase):
         self.assertEqual(by_type['StartRecording'].filename, 'approach.mkv')
 
 
+class TestTheFirstSession(unittest.TestCase):
+
+    def test_the_manager_takes_its_queue(self):
+        table = tomllib.loads(
+            (DOCS / 'examples' / 'first.toml').read_text('utf-8'))
+        manager = manager_for(Screen())
+        manager.load(table['tasks'])
+        names = [type(t).__name__ for t in manager.scheduled]
+        self.assertEqual(names, [e['type'] for e in table['tasks']])
+
+    def test_the_page_shows_it(self):
+        page = (DOCS / 'first_session.rst').read_text('utf-8')
+        self.assertIn('literalinclude:: examples/first.toml', page)
+
+
 class TestThePage(unittest.TestCase):
 
     def setUp(self):

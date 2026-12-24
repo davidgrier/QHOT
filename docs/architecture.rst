@@ -307,46 +307,8 @@ uses this for ``load()``, ``restart()``, and loop injection.
   populates itself from ``QTask._registry`` and calls
   ``manager.register()`` when the user picks a task type.
 
-**Concrete task types** (``QHOT.tasks``):
-
-.. list-table::
-   :header-rows: 1
-   :widths: 20 80
-
-   * - Class
-     - Description
-   * - :class:`~QHOT.tasks.delay.Delay`
-     - Wait a fixed number of frames before the next task starts.
-   * - :class:`~QHOT.tasks.beginrepeat.BeginRepeat`
-     - Marks the start of a repeating block; paired with ``Repeat``.
-   * - :class:`~QHOT.tasks.repeat.Repeat`
-     - Closes a ``BeginRepeat`` block and repeats it ``n`` times.
-   * - :class:`~QHOT.tasks.addtweezer.AddTweezer`
-     - Add a tweezer at a specified position.
-   * - :class:`~QHOT.tasks.cleartraps.ClearTraps`
-     - Remove all traps from the overlay.
-   * - :class:`~QHOT.tasks.loadtraps.LoadTraps`
-     - Load a trap configuration from a JSON file.  It fails, and with it
-       the queue, if there is no file name or the file cannot be read.
-   * - :class:`~QHOT.tasks.savetraps.SaveTraps`
-     - Save the current trap configuration to a JSON file.
-   * - :class:`~QHOT.tasks.move.Move`
-     - Move the marked traps and groups, each as a whole, so that their
-       centroid reaches a place, over a number of frames.
-   * - :class:`~QHOT.tasks.movetraps.MoveTraps`
-     - Move all traps and groups in the overlay, each as a whole, by a
-       common displacement.
-   * - :class:`~QHOT.tasks.snapshot.Snapshot`
-     - Capture a single camera frame to a file (PNG or TIFF).
-   * - :class:`~QHOT.tasks.record.Record`
-     - Record for a fixed number of frames as a background task, on the
-       recorder of the DVR.
-   * - :class:`~QHOT.tasks.startrecording.StartRecording`
-     - Start the recorder of the DVR as a blocking task; pairs with
-       ``StopRecording``.
-   * - :class:`~QHOT.tasks.stoprecording.StopRecording`
-     - Stop the recorder of the DVR; ends a recording started by
-       ``StartRecording``.
+The tasks themselves are in :mod:`QHOT.tasks`; :doc:`queues` describes what
+each one does.
 
 Application layer — ``QHOT.qhot``
 ----------------------------------
@@ -365,124 +327,44 @@ made, the camera thread is stopped, the splash screen closes and the
 program ends with the message.  So does a camera whose controls cannot be
 made.
 
-**The command line.**  The options of the camera backend come from QVideo
-(``-g``, ``-c``, ``-f``, ``-p``), those of the hologram backend from
-:func:`~QHOT.lib.chooser.cgh_parser` (``-t``, ``-j``, ``-n``, ``-u``), and
+**The command line.**  The options of the camera backend come from QVideo,
+those of the hologram backend from :func:`~QHOT.lib.chooser.cgh_parser`, and
 :func:`~QHOT.lib.chooser.build_parser` puts them in one parser, so that
-``-h`` shows all of them.  ``--version`` prints the versions of QHOT and
-QVideo.  ``--log-level LEVEL`` (``DEBUG`` to ``CRITICAL``) shows the log
-messages of QHOT and QVideo at that level and above
-(:func:`~QHOT.lib.chooser.configure_logging`); the level is set on those two
-loggers and not on the root, so ``DEBUG`` does not turn on every library.
+``-h`` shows all of them.  ``--log-level`` sets the level of the loggers of
+QHOT and QVideo (:func:`~QHOT.lib.chooser.configure_logging`) and not that of
+the root, so ``DEBUG`` does not turn on every library.
 
-**File menu.**  The File menu is organized into three groups:
+**Menus and tabs.**  The manual in the Help tab (``help/``) describes them for
+the user.  Most of the interface is in ``QHOT.ui``, and the window adds the rest:
+``_setupEditMenu()`` makes the Edit menu from the overlay's ``QUndoStack``,
+``_setupShortcuts()`` assigns the shortcuts that depend on the platform, and
+``_addFilters()`` puts the first filters in the
+:class:`~QVideo.lib.qfilterrack.QFilterRack` of the Video tab.  The
+``pipeline`` of the rack is the source of the screen, so the screen shows
+filtered frames and the recorder saves those of the camera.  The Uniformity tab
+is QVideo's :class:`~QVideo.widgets.quniformitywidget.QUniformityWidget`,
+connected to the screen.
 
-* **Open / Save / Save As** — the traps (JSON, a
-  :class:`~QHOT.lib.qjsondocument.QJsonDocument`) and the task queue (TOML, a
-  :class:`~QHOT.lib.qtomldocument.QTomlDocument`, which a person can write
-  by hand: see :doc:`queues`).  Save writes to the file that the
-  document was opened from or last saved to, or to a new file with a
-  timestamped name if there is none; Save As asks for a file.  The window
-  connects each action to its document, and shows what the document says
-  in the status bar, including why a file could not be read or written.
-* **Export** submenu — the camera image and the SLM hologram, each a
-  :class:`~QHOT.lib.qimagefile.QImageFile`.  The files are named and
-  written by :class:`~QHOT.lib.qsavefile.QSaveFile`, which knows nothing
-  of dialogs: a name that is taken gets a counter, so a save never replaces
-  an earlier one.  An image is saved as PNG or TIFF, which keep every pixel;
-  any other extension is refused.
-* **Preferences** submenu — CGH calibration settings (saved to
-  ``~/.qhot/QCGHTree.toml``).  A configuration file that cannot be used
-  (it is not TOML, or has no ``settings``) is reported and the defaults
-  are used; the first launch has none, which is not an error.
+**Files.**  Each kind of file that the File menu opens or saves is an object
+that has its own dialogs and announces what happened, for the status bar:
+
+* the traps are a :class:`~QHOT.lib.qjsondocument.QJsonDocument`;
+* the task queue is a :class:`~QHOT.lib.qtomldocument.QTomlDocument`, because
+  people write queues by hand (:doc:`queues`);
+* the camera image and the hologram are each a
+  :class:`~QHOT.lib.qimagefile.QImageFile`, saved as PNG or TIFF, which keep
+  every pixel.
+
+:class:`~QHOT.lib.qsavefile.QSaveFile` names and writes the files, and knows
+nothing of dialogs.  A name that it makes gets a counter if it is taken, so
+such a save never replaces an earlier one.  It also keeps the calibration, in
+``~/.qhot/QCGHTree.toml``: a file that cannot be used is reported, and the
+defaults are used.
 
 A save that fails, for any reason, is reported in the status bar and leaves
 the file that was there as it was: the text of a file is made first, written
-beside the file, and then replaces it in one step.  Nothing but a bug of the program leaves a Qt slot, because
-PyQt ends the program.
-
-**Edit menu.**  Added programmatically by ``_setupEditMenu()`` and inserted
-between the File and Tasks menus.  Contains **Undo** (Ctrl+Z / Cmd+Z),
-**Redo** (Ctrl+Y / Shift+Cmd+Z), wired to the overlay's ``QUndoStack``,
-and **Toggle Overlay** (Ctrl+\\ / Cmd+\\) which shows or hides the trap
-overlay without removing any traps.
-
-**Tasks menu.**  Defined in ``QHOT.ui`` and extended at runtime by
-``_setupShortcuts()``:
-
-* **Add Trap** submenu — choose a trap type to place via
-  :class:`~QHOT.lib.traps.qtrapmenu.QTrapMenu`.
-* **Add Tweezer** (Ctrl+T / Cmd+T) — immediately adds a
-  :class:`~QHOT.traps.qtweezer.QTweezer` at the optical axis
-  (``QCGH.xc``, ``QCGH.yc``).
-* **Clear Traps** (Ctrl+Backspace / Cmd+Backspace) — removes all traps
-  and clears the undo stack.
-
-**Video tab.**  The video tab contains the camera tree and a
-:class:`~QVideo.lib.qfilterrack.QFilterRack` widget (``QHOT.filter``), whose
-``pipeline`` is the source of the screen.
-``_addFilters()`` populates the rack at startup with four filters in
-pipeline order: *Color Channel*, *Smoothing*, *Sample and Hold*, and
-*Canny*.  Because ``QFilterRack`` is editable by default, users can add
-further filters from the full QVideo catalog via the **Add filter…**
-button, remove any filter with its × button, and drag filters to reorder
-the pipeline.  The **Export…** button saves the current enabled pipeline
-as a standalone Python module.
-
-**Uniformity tab.**  The uniformity tab is for adjusting the illumination.
-It holds one :class:`~QVideo.widgets.quniformitywidget.QUniformityWidget`
-(``QHOT.uniformity``), which is connected to the video screen and
-nothing else: ``qhot.py`` only makes the connection, and the widget is
-QVideo's.  On every frame that the screen shows, the widget plots the mean
-intensity along :math:`x`, averaged over :math:`y`, and the mean intensity
-along :math:`y`, averaged over :math:`x`, as two plots, one above the other:
-
-.. math::
-
-   I_x(x) = \frac{1}{N_y} \sum_y I(x, y), \qquad
-   I_y(y) = \frac{1}{N_x} \sum_x I(x, y).
-
-A gray frame has one trace in each plot, and a color frame has three, for
-red, green and blue, so that a color cast in the illumination shows as traces
-that differ.  Flat traces are uniform illumination, and a slope, a dip or a
-peak shows where it is not.  The traces are of the frame that the screen
-displays, that is, after the filters of the Video tab.  The user's page for
-the tab is ``help/uniformitytab.html``.
-
-**Keyboard shortcuts** are assigned by ``_setupShortcuts()`` on the
-existing File and Tasks actions:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 40 30 30
-
-   * - Action
-     - Mac
-     - Other
-   * - Open traps
-     - Cmd+O
-     - Ctrl+O
-   * - Save traps
-     - Cmd+S
-     - Ctrl+S
-   * - Save traps as
-     - Shift+Cmd+S
-     - Ctrl+Shift+S
-   * - Add tweezer at center
-     - Cmd+T
-     - Ctrl+T
-   * - Clear all traps
-     - Cmd+Backspace
-     - Ctrl+Backspace
-   * - Toggle overlay
-     - Cmd+\\
-     - Ctrl+\\
-   * - Undo
-     - Cmd+Z
-     - Ctrl+Z
-   * - Redo
-     - Shift+Cmd+Z
-     - Ctrl+Y
+beside the file, and then replaces it in one step.  Nothing but a bug of the
+program leaves a Qt slot as an exception, because PyQt ends the program.
 
 **Central signal flow:**
 
@@ -503,8 +385,7 @@ existing File and Tasks actions:
 4. ``hologramReady`` updates ``QSLM`` and the ``QSLMWidget`` preview, and no
    more than ten times a second the phases on the Traps tab, which are those
    in the hologram (``QCGH.phases``); the optimizer does not change the
-   traps.  A
-   failure arrives as ``computeFailed`` and appears in the status bar.
+   traps.  A failure arrives as ``computeFailed`` and appears in the status bar.
 
 Tasks are still driven by the video: ``QTaskManager`` advances once for
 each ``QHOTScreen.newFrame``.

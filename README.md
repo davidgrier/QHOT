@@ -85,6 +85,9 @@ pip install -e ".[pyqt6]"
 
 ## Usage
 
+[First session](https://qhot.readthedocs.io/en/latest/first_session.html) is a
+tour with a simulated camera, for which you need no instrument.
+
 ```bash
 qhot
 ```

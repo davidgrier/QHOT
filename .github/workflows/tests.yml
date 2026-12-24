@@ -113,7 +113,7 @@ jobs:
       matrix:
         include:
           # The oldest Python, with the other Qt binding.  The combinations
-          # that are not here run weekly (experimental.yml).
+          # that are not here, and macOS, run weekly (experimental.yml).
           - {os: ubuntu-latest, python-version: "3.11", binding: pyqt5,
              extras: "", experimental: false, coverage: false}
           # One leg measures coverage (the gate is fail_under in
@@ -122,9 +122,6 @@ jobs:
              extras: ",numba", experimental: false, coverage: true}
           # the newest Python
           - {os: ubuntu-latest, python-version: "3.14", binding: pyqt6,
-             extras: "", experimental: false, coverage: false}
-          # the platform that QHOT runs on
-          - {os: macos-latest, python-version: "3.12", binding: pyqt6,
              extras: "", experimental: false, coverage: false}
 
     steps:

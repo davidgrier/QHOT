@@ -2,8 +2,11 @@ name: Experimental
 
 # The combinations that the Tests workflow leaves out of each push: the
 # Pythons between the oldest and the newest, and the other binding on the
-# newest.  Weekly, and on request.  A failure here is not a failure of a
-# push: look at what changed in Qt or in Python since the last green week.
+# newest.  Also macOS, the platform that QHOT runs on: a push would often
+# wait for GitHub to supply a Mac, for longer than the tests take.  Weekly,
+# and on request: run it before a release (CLAUDE.md, "Releasing").  A
+# failure here is not a failure of a push: look at what changed in Qt or in
+# Python since the last green week.
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -11,18 +14,19 @@ on:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }} (${{ matrix.binding }})
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }} Python ${{ matrix.python-version }} (${{ matrix.binding }})
+    runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {python-version: "3.11", binding: pyqt6}
-          - {python-version: "3.12", binding: pyqt6}
-          - {python-version: "3.13", binding: pyqt6}
-          - {python-version: "3.14", binding: pyqt5}
+          - {os: ubuntu-latest, python-version: "3.11", binding: pyqt6}
+          - {os: ubuntu-latest, python-version: "3.12", binding: pyqt6}
+          - {os: ubuntu-latest, python-version: "3.13", binding: pyqt6}
+          - {os: ubuntu-latest, python-version: "3.14", binding: pyqt5}
+          - {os: macos-latest, python-version: "3.12", binding: pyqt6}
     steps:
       - uses: actions/checkout@v7
 
@@ -34,6 +38,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install system dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q \

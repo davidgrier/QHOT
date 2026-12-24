@@ -43,7 +43,9 @@ is updated by CI on a tag push: never edit it by hand.
    `pyproject.toml`, and refresh the editable install (`pip install -e .
    --no-deps` in the development environment).
 2. Commit and push `main`, and wait for the `Tests` workflow to pass on
-   every job that counts (Python 3.11 to 3.14, PyQt5 and PyQt6, macOS, the wheel, lint, types).
+   every job (Python 3.11, 3.12 and 3.14, PyQt5 and PyQt6, the wheel, lint,
+   types).  Then run the weekly workflow on the same commit, which has the
+   macOS job, and wait for it to pass: `gh workflow run experimental.yml`.
 3. Tag and push the tag:
 
 ```bash
@@ -136,7 +138,7 @@ QHOT is a finished program, and the framework in `qhot.py` is not for users to t
 - Qt widgets require a `QApplication` instance; tests use `QApplication.instance() or QApplication(sys.argv)`
 - Qt signals are tested with `QtTest.QSignalSpy`
 - The tests are headless by default: `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` unless it is set, so a local run opens no windows (`QT_QPA_PLATFORM=cocoa python -m pytest` shows them). CI sets it too.
-- CI: each push runs Lint, Types, the wheel and four test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), 3.14 with PyQt6, and macOS 3.12; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6 and 3.14 with PyQt5 weekly. Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
+- CI: each push runs Lint, Types, the wheel and three test legs: Python 3.11 with PyQt5, 3.12 with PyQt6 and numba (the only leg that measures coverage and uploads it), and 3.14 with PyQt6; `experimental.yml` runs 3.11, 3.12 and 3.13 with PyQt6, 3.14 with PyQt5, and macOS with 3.12 and PyQt6, weekly and before a release (a push often waited longer for a Mac than its tests take). Coverage is configured only in `pyproject.toml` (a `.coveragerc` would shadow it, and did until 2026-12-20). The torch backend is tested only locally
 - Coverage config in `pyproject.toml` under `[tool.coverage.*]`; CI measures it, and a leg fails below `fail_under` (95; the legs without torch and numba reach 96)
 - Use `# pragma: no cover` for example/main blocks and GPU-only code paths
 - `QVideo` (camera library) is a dependency from PyPI (`QVideo[dvr,stream]>=4.36.1`); its camera opener (`QVideo.lib.QCameraOpener`) is used here, not copied

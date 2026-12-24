@@ -124,12 +124,12 @@ class TestBackend(unittest.TestCase):
             QVortex(r=(25, 40, 0.), ell=2, phase=3.)
         memory = {}
         self.backend.hologram(specs([a, b, c]), self.o, 2, memory)
-        found = self.backend._recall(specs([a, b, c]), memory)
+        found = self.backend.recall(specs([a, b, c]), memory)
         self.assertFalse(np.isclose(found, 1.).any())
         a.r, c.ell = (12., 13., 1.), 3
         new = tweezer(5, 5, 0., 4.)
         np.testing.assert_array_equal(
-            self.backend._recall(specs([new, c, a]), memory),
+            self.backend.recall(specs([new, c, a]), memory),
             [1., found[2], found[0]])
         self.backend.hologram(specs([a]), self.o, 1, memory)
         self.assertEqual(len(memory), 1)

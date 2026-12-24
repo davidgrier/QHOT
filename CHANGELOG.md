@@ -24,6 +24,8 @@ is not affected.
   trap.  The light in the traps of a 20 by 20 array varies by about 40% without
   it, 4% after 10 iterations and 1% after 30.  The traps still follow the
   mouse.  It is 0, off, by default.
+- The Traps tab shows the phases that the traps have in the optimized
+  hologram, as they change.  The traps keep the phases that they were given.
 - `Backend.hologram` takes `iterations`, and `reference.light` measures the
   light in each trap, for scripts.
 

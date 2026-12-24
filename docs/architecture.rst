@@ -497,7 +497,10 @@ existing File and Tasks actions:
    ``iterations``, it asks again for the same pattern until it has had them
    all, one for each hologram, or until the pattern changes.  Each begins
    where the last one ended.
-4. ``hologramReady`` updates ``QSLM`` and the ``QSLMWidget`` preview.  A
+4. ``hologramReady`` updates ``QSLM`` and the ``QSLMWidget`` preview, and no
+   more than ten times a second the phases on the Traps tab, which are those
+   in the hologram (``QCGH.phases``); the optimizer does not change the
+   traps.  A
    failure arrives as ``computeFailed`` and appears in the status bar.
 
 Tasks are still driven by the video: ``QTaskManager`` advances once for

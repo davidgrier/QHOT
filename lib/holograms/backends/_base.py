@@ -124,7 +124,7 @@ class Backend:
         terms = self._terms(units, context, optics)
         factors = None
         if iterations > 0:
-            factors = self._recall(units, memory or {})
+            factors = self.recall(units, memory or {})
             power = np.array([self._power(unit, context, optics)
                               for unit in units])
             for _ in range(iterations):
@@ -143,8 +143,9 @@ class Backend:
         return tuple((spec.kind, amplitude)
                      for spec, amplitude in unit.components())
 
-    def _recall(self, units: list[TrapSpec], memory: dict) -> np.ndarray:
-        '''Return the factors of the units in the last hologram.
+    def recall(self, units: list[TrapSpec], memory: dict) -> np.ndarray:
+        '''Return what the amplitude of each unit was multiplied by, in the
+        last hologram that was made with a memory.
 
         It is 1 for a trap that was not there.  Traps of the same design
         are taken in the order that they had.

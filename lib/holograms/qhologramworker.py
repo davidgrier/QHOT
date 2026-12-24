@@ -34,14 +34,16 @@ class QHologramWorker(QtCore.QObject):
 
     Signals
     -------
-    done : Signal(object)
-        The hologram, an array of ``uint8``.
+    done : Signal(object, object)
+        The hologram, an array of ``uint8``, and what the optimizer found
+        for its traps, for :meth:`Backend.recall
+        <QHOT.lib.holograms.backends.Backend.recall>`.
     failed : Signal(str)
         The reason that a hologram could not be computed.
     '''
 
-    #: Emitted with the hologram, an array of ``uint8``.
-    done = QtCore.Signal(object)
+    #: Emitted with the hologram and what the optimizer found for its traps.
+    done = QtCore.Signal(object, object)
     #: Emitted with the reason that a hologram could not be computed.
     failed = QtCore.Signal(str)
 
@@ -71,4 +73,6 @@ class QHologramWorker(QtCore.QObject):
             logger.exception('hologram computation failed')
             self.failed.emit(str(ex))
             return
-        self.done.emit(hologram)
+        # a copy, because the next hologram changes the memory
+        found = dict(self._memory) if iterations > 0 else {}
+        self.done.emit(hologram, found)

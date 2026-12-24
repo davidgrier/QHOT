@@ -2,6 +2,7 @@
 import contextlib
 import functools
 import logging
+from collections.abc import Mapping
 from typing import cast
 
 from qtpy import QtCore, QtGui, QtWidgets
@@ -164,6 +165,7 @@ class QTrapPropertyWidget(QtWidgets.QWidget):
     def __init__(self, trap: QTrap, *args, indent: int = 0, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._trap = trap
+        self._phase = trap.phase        # its own, when it was last shown
         #: The rows of the members, if the trap is a group.
         self.members: list[QTrapPropertyWidget] = []
         self._setupUi(trap, indent=indent)
@@ -220,9 +222,21 @@ class QTrapPropertyWidget(QtWidgets.QWidget):
         self.edited.emit(self._trap, name, value)
 
     def updateValues(self, trap: QTrap) -> None:
-        '''Refresh all editors from the trap's current property values.'''
+        '''Refresh all editors from the trap's current property values.
+
+        The phase is left alone unless the trap's own has changed, because
+        the field may show the one in the hologram (:meth:`showPhase`).
+        '''
         for name in trap.properties:
-            self.wid[name].value = getattr(trap, name)
+            if name != 'phase' or trap.phase != self._phase:
+                self.wid[name].value = getattr(trap, name)
+        self._phase = trap.phase
+
+    def showPhase(self, phase: float) -> None:
+        '''Show a phase that is not the trap's own, unless the user is
+        typing one.'''
+        if not self.wid['phase'].isModified():
+            self.wid['phase'].value = phase
 
     def updateMembers(self) -> None:
         '''Refresh the rows of the members of a group.
@@ -343,6 +357,21 @@ class QTrapWidget(QtWidgets.QFrame):
             widget.deleteLater()
         except KeyError:
             logger.warning(f'Trap not registered: {trap}')
+
+    def showPhases(self, phases: Mapping[QTrap, float]) -> None:
+        '''Show these phases in place of those of the traps.
+
+        This changes what the fields show, and not the traps.  The row of a
+        trap shows the trap's own phase again when that changes.
+
+        Parameters
+        ----------
+        phases : mapping of QTrap to float
+            The phases [radians].  A trap that has no row is ignored.
+        '''
+        for trap, phase in phases.items():
+            if trap in self._trapWidgets:
+                self._trapWidgets[trap].showPhase(phase)
 
     def count(self) -> int:
         '''Return the number of rows currently in the layout.'''

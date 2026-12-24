@@ -125,6 +125,7 @@ class QCGH(QtCore.QObject):
         self._next: tuple | None = None         # what to compute next
         self._current: tuple | None = None      # what is being computed
         self._left = 0                          # iterations for the next
+        self._found: dict = {}                  # by the optimizer
         # The thread and its worker exist only while the pipeline runs: a
         # CGH that is used only for its calibration owns no thread.
         self._thread: QtCore.QThread | None = None
@@ -377,9 +378,33 @@ class QCGH(QtCore.QObject):
         self._busy = True
         self._request.emit(*self._current, iterations)
 
-    @QtCore.Slot(object)
-    def _onDone(self, hologram: np.ndarray) -> None:
+    def phases(self, pattern: Iterable[TrapSpec]) -> list[float]:
+        '''Return the phases that the traps have in the newest hologram.
+
+        They are not the phases of the pattern if the hologram is optimized.
+
+        Parameters
+        ----------
+        pattern : iterable of TrapSpec
+            The top-level traps and groups.
+
+        Returns
+        -------
+        list[float]
+            The phase of each trap and each composite [radians], in the order
+            of :meth:`~QHOT.lib.traps.trapspec.TrapSpec.units`.  A trap that
+            the optimizer has not changed has the phase of the pattern.
+        '''
+        units = [unit for spec in pattern for unit in spec.units()]
+        factors = self.backend.recall(units, self._found)
+        return [unit.phase if factor == 1. else
+                float((unit.phase + np.angle(factor)) % (2. * np.pi))
+                for unit, factor in zip(units, factors, strict=True)]
+
+    @QtCore.Slot(object, object)
+    def _onDone(self, hologram: np.ndarray, found: dict) -> None:
         self._busy = False
+        self._found = found
         self.hologramReady.emit(hologram)
         self._dispatch()
 

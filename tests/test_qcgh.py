@@ -555,6 +555,21 @@ class TestIterations(PipelineCase):
         QtTest.QTest.qWait(100)
         self.assertEqual(len(self.failed), 1)
 
+    def test_the_phases_are_those_of_the_hologram(self):
+        cgh = self.make(iterations=3).start()
+        pattern = self.pattern(10, 32, 57)
+        design = [spec.phase for spec in pattern]
+        self.assertEqual(cgh.phases(pattern), design)       # none was made
+        cgh.compute(pattern)
+        self.settle(3)
+        found = np.exp(1j * np.array(cgh.phases(pattern)))
+        a = ref.optimize(pattern, cgh.optics, 3)
+        np.testing.assert_allclose(found, a / np.abs(a), atol=1e-3)
+        cgh.iterations = 0
+        cgh.compute(pattern)
+        self.settle(4)
+        self.assertEqual(cgh.phases(pattern), design)
+
     def test_it_is_a_setting_but_not_a_part_of_the_optics(self):
         cgh = self.make()
         optics = cgh.optics.settings

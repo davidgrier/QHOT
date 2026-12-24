@@ -190,6 +190,10 @@ class QHOT(QtWidgets.QMainWindow):
         self.screenSource = QScreenSource(self.videoScreen, self)
         self.source.lost.connect(self.screenSource.lost)
         self.cghTree.cgh = self.cgh
+        # often enough for the eye, for hundreds of traps
+        self._phaseTimer = QtCore.QTimer(self)
+        self._phaseTimer.setSingleShot(True)
+        self._phaseTimer.setInterval(100)
         self.helpBrowser.setSearchPaths([str(self.HELPDIR)])
         self.helpBrowser.setSource(QtCore.QUrl('index.html'))
         self._setupEditMenu()
@@ -262,6 +266,23 @@ class QHOT(QtWidgets.QMainWindow):
         editMenu.addAction(toggleAction)
         self.menubar.insertMenu(self.menuTasks.menuAction(), editMenu)
 
+    @QtCore.Slot()
+    def _onNewPhases(self) -> None:
+        '''Show the phases of a new hologram soon, with those of the others
+        that arrive until then.'''
+        if not self._phaseTimer.isActive():
+            self._phaseTimer.start()
+
+    @QtCore.Slot()
+    def _showPhases(self) -> None:
+        '''Show the phases of the traps in the hologram on the Traps tab.
+
+        The optimizer does not change the traps, and neither does this.
+        '''
+        overlay = self.videoScreen.overlay
+        phases = self.cgh.phases(overlay.pattern())
+        self.traps.showPhases(dict(zip(overlay.units(), phases, strict=True)))
+
     def _setupShortcuts(self) -> None:
         '''Assign platform-adaptive keyboard shortcuts to menu actions.
 
@@ -297,6 +318,8 @@ class QHOT(QtWidgets.QMainWindow):
         self.dvr.recording.connect(self._onRecording)
         self.cgh.hologramReady.connect(self._showHologram)
         self.cgh.hologramReady.connect(self.slmView.setData)
+        self.cgh.hologramReady.connect(self._onNewPhases)
+        self._phaseTimer.timeout.connect(self._showPhases)
         self.cgh.computeFailed.connect(self._onComputeFailed)
         self.videoScreen.status.connect(self.setStatus)
         self.taskManagerWidget.status.connect(self.setStatus)

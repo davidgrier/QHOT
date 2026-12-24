@@ -44,6 +44,27 @@ class TestAddTrapSingle(unittest.TestCase):
         self.assertAlmostEqual(spot._data['y'], 2.)
 
 
+class TestUnits(unittest.TestCase):
+
+    def test_they_are_the_traps_of_the_units_of_the_pattern(self):
+
+        class Composite(QTrapGroup):
+            composite = True
+
+        self.addCleanup(QTrap._registry.pop, 'Composite', None)
+        overlay = make_overlay()
+        a, b, c, d = (QTrap(r=(n, n, 0.), phase=float(n)) for n in range(4))
+        part = Composite(r=(5., 5., 0.), phase=5.)
+        part.addTrap([c])
+        inner, outer = QTrapGroup(), QTrapGroup()
+        inner.addTrap([b, part])
+        outer.addTrap([inner, d])
+        overlay.addTrap([a, outer])
+        self.assertEqual(list(overlay.units()), [a, b, part, d])
+        specs = [u for spec in overlay.pattern() for u in spec.units()]
+        self.assertEqual([u.phase for u in specs], [0., 1., 5., 3.])
+
+
 class TestAddTrapGroup(unittest.TestCase):
 
     def setUp(self):

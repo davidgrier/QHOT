@@ -1199,6 +1199,27 @@ class TestTheDefaultAxis(unittest.TestCase):
         self.assertEqual((cgh.xc, cgh.yc), (320., 240.))
 
 
+class TestPhasesOfTheHologram(WindowCase):
+    '''The Traps tab shows the phases that are in the optimized hologram.'''
+
+    def test_the_tab_follows_the_hologram_and_the_traps_do_not_change(self):
+        self.addCleanup(setattr, self.cgh, 'iterations', 0)
+        traps = [QTweezer(r=(200. + 60. * n, 200., 0.), phase=0.)
+                 for n in range(4)]
+        self.after(lambda: self.overlay.addTrap(traps))
+        fields = [self.window.traps._trapWidgets[t].wid['phase'] for t in traps]
+        shown = lambda: [f.value for f in fields]
+        pattern, undoable = self.overlay.pattern(), self.overlay.undoStack.count()
+        self.assertEqual(shown(), [0.] * 4)
+        self.after(lambda: setattr(self.cgh, 'iterations', 5))
+        self.assertNotEqual(self.cgh.phases(pattern), [0.] * 4)
+        self.assertTrue(wait_for(lambda: shown() == self.cgh.phases(pattern)))
+        self.assertEqual(self.overlay.pattern(), pattern)
+        self.assertEqual(self.overlay.undoStack.count(), undoable)
+        self.after(lambda: setattr(self.cgh, 'iterations', 0))
+        self.assertTrue(wait_for(lambda: shown() == [0.] * 4))
+
+
 class TestTheAddTrapMenu(WindowCase):
     '''A trap that the menu adds is on the optical axis, as calibrated.'''
 

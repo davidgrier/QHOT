@@ -387,6 +387,45 @@ class TestQTrapWidgetFollowsGroup(unittest.TestCase):
         self.assertNotEqual(row.wid['x'].value, self.leaf.x)
 
 
+class TestShowPhases(unittest.TestCase):
+
+    '''Phases can be shown that are not those of the traps.'''
+
+    def setUp(self):
+        self.widget = QTrapWidget()
+        self.trap = QTrap(r=(1., 2., 3.), phase=0.5)
+        self.widget.registerTrap(self.trap)
+        self.field = self.widget._trapWidgets[self.trap].wid['phase']
+        self.edits = QtTest.QSignalSpy(self.widget.edited)
+        self.widget.showPhases({self.trap: 2.25, QTrap(phase=0.): 1.})
+
+    def test_the_field_shows_it_and_the_trap_keeps_its_own(self):
+        self.assertAlmostEqual(self.field.value, 2.25)
+        self.assertEqual(self.trap.phase, 0.5)
+
+    def test_leaving_the_field_edits_nothing(self):
+        self.field.editingFinished.emit()
+        self.assertEqual(len(self.edits), 0)
+
+    def test_it_stays_when_the_trap_moves(self):
+        self.trap.r = (4., 5., 6.)
+        self.assertAlmostEqual(self.field.value, 2.25)
+
+    def test_the_trap_is_shown_again_when_its_own_phase_changes(self):
+        self.trap.phase = 0.75
+        self.assertAlmostEqual(self.field.value, 0.75)
+
+    def test_what_the_user_is_typing_is_left_alone(self):
+        self.field.clear()
+        QtTest.QTest.keyClicks(self.field, '1.5')
+        self.widget.showPhases({self.trap: 3.})
+        self.assertEqual(self.field.text(), '1.5')
+        self.field.editingFinished.emit()
+        self.assertEqual(self.edits[0][1:], ['phase', 1.5])
+        self.widget.showPhases({self.trap: 3.})
+        self.assertAlmostEqual(self.field.value, 3.)
+
+
 class TestQTrapWidgetDuplicateLeaf(unittest.TestCase):
     '''Cover the "leaf already registered" warning path in registerTrap.'''
 

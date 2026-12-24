@@ -139,6 +139,17 @@ class QTrapOverlay(ScatterPlotItem):
         if getattr(trap, name) != value:
             self._undoStack.push(PropertyCommand(trap, name, value))
 
+    def units(self) -> Iterator[QTrap]:
+        '''Yield the traps and composites, in the order of the units of the
+        pattern (:meth:`~QHOT.lib.traps.trapspec.TrapSpec.units`).'''
+        waiting = list(self)
+        while waiting:
+            trap = waiting.pop(0)
+            if isinstance(trap, QTrapGroup) and not trap.composite:
+                waiting[:0] = list(trap)
+            else:
+                yield trap
+
     def pattern(self) -> tuple[TrapSpec, ...]:
         '''Return a snapshot of the traps, as a pattern of specs.
 

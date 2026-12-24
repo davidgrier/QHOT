@@ -105,6 +105,8 @@ qhot.py (QHOTWindow)
 
 **Hardware decisions.**  The SLM is the second screen, always: it is hardware, and nothing needs to choose (with one screen it opens on the primary, `-s`).  There is no correction of the phase response of the SLM, because there is no way to calibrate it yet; add it when there is.
 
+**The two flips in y cancel.**  The SLM window shows row 0 of a hologram at the bottom (pyqtgraph's default), and `Optics.phasors` has a minus sign in y.  They were set to suit the first instrument, and were reviewed on 2026-12-24 and kept: the traps are the same without both, drawing costs about 1 ms more, and no pixel is blurred.  To remove them, change the window, the preview and the sign together, turn `ys` of every saved calibration into `height - 1 - ys`, and change the sign of `Geometry.theta`, or vortices and ring traps reverse their handedness.  An instrument with an odd number of extra mirrors needs no change: `phis` of 180° minus the tilt mirrors x.
+
 **The engine needs no Qt.**  `Optics`, `Geometry`, the backends, `reference`, `TrapSpec`, `structure` and `hottypes` import without any Qt binding or pyqtgraph, so a script or a notebook computes a hologram with no `QApplication`; `tests/test_engine.py` checks it in an interpreter that cannot import Qt. Keep it so: nothing of the engine imports `qtpy`, a trap class, or a package `__init__` that does. For that, `QHOT.lib`, `QHOT.lib.holograms` and `QHOT.lib.traps` import their Qt classes when they are asked for (`lib/lazy.py`): `from QHOT.lib.traps import QTrap` works as before, and a new class goes into the `names` of the package's `lazy(...)` call and its `TYPE_CHECKING` block.
 
 **Hologram computation** (`lib/holograms/`):

@@ -88,6 +88,31 @@ class TestOptics(unittest.TestCase):
         self.assertEqual(ex.shape, (SHAPE[1],))
 
 
+class TestTheOrientation(unittest.TestCase):
+
+    '''The signs that the calibrations of the instruments depend on.'''
+
+    @staticmethod
+    def slope(phasor):
+        '''Return the phase from one pixel to the next.'''
+        return np.angle(phasor[1:] / phasor[:-1])
+
+    def test_the_phase_rises_with_x_and_falls_with_y(self):
+        optics = Optics(shape=(48, 64))
+        ey, ex = optics.phasors((optics.xc + 5., optics.yc + 5., optics.zc))
+        self.assertTrue((self.slope(ex) > 0).all())
+        self.assertTrue((self.slope(ey) < 0).all())
+
+    def test_180_degrees_minus_the_tilt_mirrors_x_only(self):
+        optics = Optics(shape=(48, 64), phis=8.)
+        mirrored = Optics(shape=(48, 64), phis=172.)
+        x, y, z = optics.xc + 5., optics.yc + 7., optics.zc + 2.
+        here = mirrored.phasors((x, y, z))
+        there = optics.phasors((optics.xc - 5., y, z))
+        for a, b in zip(here, there, strict=True):
+            np.testing.assert_allclose(a, b)
+
+
 class TestTrapSpec(unittest.TestCase):
 
     def test_tweezer(self):

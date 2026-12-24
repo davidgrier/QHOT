@@ -241,6 +241,13 @@ class Optics:
         tuple[np.ndarray, np.ndarray]
             The phasor of each row (length ``height``) and of each column
             (length ``width``).
+
+        Notes
+        -----
+        The phase falls with :math:`y` where it rises with :math:`x`,
+        because the image of the camera has its first row at the top and
+        the SLM shows the first row of a hologram at the bottom
+        (:class:`~QHOT.lib.qslm.QSLM`).
         '''
         rx, ry, rz = self.toSLM(r)
         ex = np.exp(1j * (self.qx * rx + self.qpar * self.x**2 * rz))

@@ -107,6 +107,40 @@ class TestSetData(unittest.TestCase):
         self.slm.setData(hologram)  # should not raise
 
 
+class TestOrientation(unittest.TestCase):
+
+    '''Which pixel of the SLM shows which pixel of a hologram.
+
+    The calibration of an instrument depends on this, and so does the sign
+    of y in ``Optics.phasors``: see CLAUDE.md, 'The two flips in y cancel'.
+    '''
+
+    def setUp(self):
+        self.slm = QSLM(fake=True)
+
+    def tearDown(self):
+        self.slm.close()
+
+    def shown(self):
+        '''Return the gray levels that the window shows.'''
+        height, width = self.slm.shape
+        image = QtGui.QImage(width, height, QtGui.QImage.Format.Format_RGB32)
+        app.processEvents()
+        QtWidgets.QWidget.render(self.slm.viewport(), image)
+        image = image.convertToFormat(
+            QtGui.QImage.Format.Format_Grayscale8)
+        bits = image.constBits()
+        bits.setsize(image.sizeInBytes())
+        pixels = np.frombuffer(bits, dtype=np.uint8)
+        return pixels.reshape(height, -1)[:, :width].copy()
+
+    def test_the_first_row_is_at_the_bottom_and_no_pixel_is_blurred(self):
+        rng = np.random.default_rng(0)
+        hologram = rng.integers(0, 256, self.slm.shape, dtype=np.uint8)
+        self.slm.setData(hologram)
+        np.testing.assert_array_equal(self.shown(), hologram[::-1])
+
+
 class TestData(unittest.TestCase):
 
     def setUp(self):

@@ -9,8 +9,7 @@ history of the repository.  When an item is finished, delete it.
 
 - [ ] **A recording queue** with the real camera: `StartRecording`, `Delay`,
       `StopRecording`.
-- [ ] **The SLM**: do the traps land where they should, and is the vertical
-      flip of the hologram on its way to the SLM intended?
+- [ ] **The SLM**: do the traps land where they should?
 - [ ] **Share Video**: rehearse with several phones.  Does the Wi-Fi let them
       reach the computer and carry the traffic (2 to 7 Mb/s for each phone)?
       Then decide whether visitors need to see the traps.  QVideo's page

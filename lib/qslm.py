@@ -62,6 +62,8 @@ class QSLM(GraphicsLayoutWidget):
         self.view = self.ci.addViewBox(enableMenu=False,
                                        enableMouse=False)
         self.view.setDefaultPadding(0)
+        # Row 0 of the hologram is at the bottom: y points up in a ViewBox.
+        # The sign of y in Optics.phasors allows for it.
         self.image = ImageItem(axisOrder='row-major')
         self.view.addItem(self.image)
 

@@ -2,7 +2,7 @@
 import sys
 import unittest
 import numpy as np
-from qtpy import QtCore, QtWidgets
+from qtpy import QtCore, QtTest, QtWidgets
 from QHOT.lib.traps.qtrap import QTrap
 from QHOT.lib.traps.qtrapgroup import QTrapGroup
 from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
@@ -11,6 +11,8 @@ from QHOT.lib.traps.commands import (
     MoveCommand, RotateCommand, WheelCommand,
     LockCommand, PropertyCommand, QUndoStack)
 from QHOT.lib.traps.qtrapwidget import QTrapWidget
+from QHOT.traps.qletterarray import QLetterArray
+from QHOT.traps.qtextarray import QTextArray
 from QHOT.traps.qtraparray import QTrapArray
 from QHOT.traps.qtweezer import QTweezer
 
@@ -519,6 +521,87 @@ class TestReshapingKeepsTheTraps(unittest.TestCase):
         self.stack.undo()
         center = np.mean([trap.r for trap in self.array], axis=0)
         np.testing.assert_allclose(center, (150., 100., 0.))
+
+
+class TestSpacingKeepsTheTraps(unittest.TestCase):
+
+    '''A change of spacing moves the traps of an array, and keeps what
+    has been done to them.'''
+
+    def edited(self, array):
+        '''Add an array that is rotated, with a trap that is changed and
+        one that is taken out, and return its traps.'''
+        self.overlay = make_overlay()
+        self.overlay.addTrap(array)
+        array.rotate(0.5, array.snapshot())
+        first, second, *_ = array.leaves()
+        first.amplitude, first.phase = 0.3, 1.2
+        second.parent().removeTrap(second)
+        self.overlay.refresh()
+        return list(array.leaves())
+
+    def arrays(self):
+        '''Yield an array of each kind, and its traps.'''
+        r = (100., 200., 5.)
+        for array in (QTrapArray(r=r, separation=40.),
+                      QLetterArray(r=r, separation=40.),
+                      QTextArray(r=r, separation=40.)):
+            with self.subTest(kind=type(array).__name__):
+                yield array, self.edited(array)
+
+    def places(self, traps):
+        return np.array([trap.r for trap in traps])
+
+    def test_the_traps_move_away_from_the_center_and_stay_as_they_are(self):
+        for array, traps in self.arrays():
+            before = self.places(traps)
+            looks = [(trap.amplitude, trap.phase) for trap in traps]
+            self.overlay.editTrap(array, 'separation', 60.)
+            self.assertEqual(list(array.leaves()), traps)
+            self.assertEqual(
+                [(trap.amplitude, trap.phase) for trap in traps], looks)
+            center = np.array([100., 200., 5.])
+            np.testing.assert_allclose(
+                self.places(traps),
+                center + (before - center) * [1.5, 1.5, 1.])
+            self.assertEqual(array.separation, 60.)
+
+    def test_it_is_undone_and_done_again(self):
+        for array, traps in self.arrays():
+            before = self.places(traps)
+            self.overlay.editTrap(array, 'separation', 70.)
+            after = self.places(traps)
+            self.overlay.undoStack.undo()
+            np.testing.assert_allclose(self.places(traps), before)
+            self.assertAlmostEqual(array.separation, 40.)
+            self.overlay.undoStack.redo()
+            np.testing.assert_allclose(self.places(traps), after)
+
+    def test_the_spots_follow_and_one_change_is_told(self):
+        for array, traps in self.arrays():
+            told = QtTest.QSignalSpy(self.overlay.patternChanged)
+            remade = QtTest.QSignalSpy(array.reshaping)
+            self.overlay.editTrap(array, 'separation', 60.)
+            self.assertEqual((len(told), len(remade)), (1, 0))
+            for trap in traps:
+                spot = self.overlay.spotOf(trap).pos()
+                np.testing.assert_allclose((spot.x(), spot.y()), trap.r[:2])
+
+    def test_a_saved_array_comes_back_with_its_spacing(self):
+        for array, traps in self.arrays():
+            self.overlay.editTrap(array, 'separation', 60.)
+            other = make_overlay()
+            other.fromList(self.overlay.toList())
+            np.testing.assert_allclose(
+                self.places(other.leaves()), self.places(traps))
+            self.assertAlmostEqual(next(iter(other)).separation, 60.)
+
+    def test_the_random_displacements_are_scaled_too(self):
+        array = QTrapArray(shape=(3, 2), separation=40., fuzz=4., seed=1)
+        array.separation = 60.
+        self.assertAlmostEqual(array.fuzz, 6.)
+        made = QTrapArray(shape=(3, 2), separation=60., fuzz=6., seed=1)
+        np.testing.assert_allclose(self.places(array), self.places(made))
 
 
 if __name__ == '__main__':

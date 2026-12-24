@@ -20,9 +20,10 @@ class QTrapArray(QTrapGroup):
     means the tweezer is present, ``False`` means it is absent.
 
     The grid dimensions, spacing, and mask are all settable
-    programmatically.  Changing ``nx``, ``ny``, or ``shape`` resets the
-    mask to ``None`` (full grid).  Changing ``separation`` or ``mask``
-    preserves the shape.
+    programmatically.  Changing ``separation`` moves the tweezers, which
+    keep their amplitudes and phases, and the rotation of the array.
+    Any other change makes the tweezers again, and changing ``nx``, ``ny``
+    or ``shape`` resets the mask to ``None`` (full grid).
 
     Parameters
     ----------
@@ -57,7 +58,8 @@ class QTrapArray(QTrapGroup):
     ny : int
         Grid size along y.  Registered property.
     separation : float
-        Tweezer spacing [pixels].  Registered property.
+        Tweezer spacing [pixels].  Registered property.  The whole pattern
+        is scaled, so ``fuzz`` changes in proportion.
     fuzz : float
         Standard deviation of Gaussian random displacement applied to
         each trap position at population time [pixels].  Registered property.
@@ -151,8 +153,14 @@ class QTrapArray(QTrapGroup):
 
     @separation.setter
     def separation(self, separation: float) -> None:
-        self._separation = max(1., float(separation))
-        self._repopulate()
+        separation = max(1., float(separation))
+        self.scale(separation / self._separation)
+
+    def _scaleSilently(self, factor: float, cx: float, cy: float) -> None:
+        '''Scale the array, with its spacing and its displacements.'''
+        super()._scaleSilently(factor, cx, cy)
+        self._separation *= factor
+        self._fuzz *= factor
 
     # --- fuzz property ---
 

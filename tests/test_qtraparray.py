@@ -260,11 +260,6 @@ class TestReshaped(unittest.TestCase):
         self.arr.ny = 4
         self.assertEqual(len(spy), 1)
 
-    def test_reshaped_emitted_on_separation_change(self):
-        spy = QtTest.QSignalSpy(self.arr.reshaped)
-        self.arr.separation = 25.
-        self.assertEqual(len(spy), 1)
-
     def test_reshaped_emitted_on_shape_change(self):
         spy = QtTest.QSignalSpy(self.arr.reshaped)
         self.arr.shape = (3, 3)

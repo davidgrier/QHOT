@@ -38,7 +38,8 @@ class QTextArray(QTrapGroup):
     text : str
         Current text string.  Setting this triggers repopulation.
     separation : float
-        Dot spacing [pixels].  Registered property.
+        Dot spacing [pixels].  Registered property.  Setting it moves the
+        tweezers, and makes none again.
 
     Signals
     -------
@@ -86,8 +87,13 @@ class QTextArray(QTrapGroup):
 
     @separation.setter
     def separation(self, separation: float) -> None:
-        self._separation = max(1., float(separation))
-        self._repopulate()
+        separation = max(1., float(separation))
+        self.scale(separation / self._separation)
+
+    def _scaleSilently(self, factor: float, cx: float, cy: float) -> None:
+        '''Scale the text, with its spacing.'''
+        super()._scaleSilently(factor, cx, cy)
+        self._separation *= factor
 
     # --- serialization ---
 

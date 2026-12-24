@@ -215,6 +215,35 @@ class QTrapGroup(QTrap):
         self._rotateSilently(angle, cx, cy, snapshot)
         self.changed.emit()
 
+    def _scaleSilently(self, factor: float, cx: float, cy: float) -> None:
+        '''Scale the places of all descendants about (cx, cy) in the plane,
+        without emitting signals.
+
+        A group whose parameters are lengths, such as the spacing of an
+        array, overrides this to scale them as well.
+        '''
+        for child in self:
+            child._r[0] = cx + factor * (child._r[0] - cx)
+            child._r[1] = cy + factor * (child._r[1] - cy)
+            if isinstance(child, QTrapGroup):
+                child._scaleSilently(factor, cx, cy)
+
+    def scale(self, factor: float) -> None:
+        '''Scale the pattern in the plane about the center of the group.
+
+        The traps stay the same traps, with their amplitudes and phases,
+        and a rotated pattern stays rotated.  Like a translation, it
+        changes the positions silently and emits ``changed`` once, on the
+        group.
+
+        Parameters
+        ----------
+        factor : float
+            Ratio of the new distances to the old ones.
+        '''
+        self._scaleSilently(factor, self._r[0], self._r[1])
+        self.changed.emit()
+
     @QTrap.r.setter
     def r(self, r: npt.ArrayLike) -> None:
         '''Translate the group so its center moves to ``r``.

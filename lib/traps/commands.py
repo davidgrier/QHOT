@@ -341,7 +341,7 @@ class PropertyCommand(QUndoCommand):
     This is what an edit in the trap panel is.  The command is not
     pre-executed: pushing it sets the property.
 
-    An array that is reshaped (``nx``, ``separation``) makes its traps
+    An array that is reshaped (``nx``, ``fuzz``) makes its traps
     again, and may lose its mask.  The command keeps both: undo puts back
     the mask and the same traps, with the places, amplitudes and phases
     that they had, and the commands before this one still find them.

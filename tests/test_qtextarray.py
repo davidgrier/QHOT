@@ -301,16 +301,6 @@ class TestSignals(unittest.TestCase):
         self.ta.text = 'AB'
         self.assertEqual(len(spy), 1)
 
-    def test_reshaping_emitted_on_separation_change(self):
-        spy = QtTest.QSignalSpy(self.ta.reshaping)
-        self.ta.separation = 20.
-        self.assertEqual(len(spy), 1)
-
-    def test_reshaped_emitted_on_separation_change(self):
-        spy = QtTest.QSignalSpy(self.ta.reshaped)
-        self.ta.separation = 20.
-        self.assertEqual(len(spy), 1)
-
     def test_reshaping_before_reshaped(self):
         order = []
         self.ta.reshaping.connect(lambda: order.append('reshaping'))

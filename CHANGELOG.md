@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Changing the spacing of an array, a letter or text keeps what was done to
+  it**: its rotation, the amplitudes and phases of its traps, and the traps
+  that were taken out.  The whole pattern is stretched, so the random
+  displacements of an array (`fuzz`) change in proportion.
+
 ## [2.7.0] — 2026-12-23
 
 Before you update: a file name without a full path is now in `~/data`, and

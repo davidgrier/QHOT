@@ -45,7 +45,12 @@
     neighbors [pixels], and <b>fuzz</b> is the size of a random
     displacement of each tweezer [pixels].  The displacements are
     drawn once and saved with the array, so the same array, loaded again
-    or changed and changed back, has the same displacements.</dd>
+    or changed and changed back, has the same displacements.
+    Changing <b>separation</b> stretches or shrinks the whole array, with
+    its random displacements, and keeps its rotation and any changes to its
+    tweezers.  Changing <b>nx</b>, <b>ny</b> or <b>fuzz</b> makes the array
+    again: it is no longer rotated, and its tweezers are all alike.
+    <b>Edit &gt; Undo</b> brings back what it was.</dd>
 
   <dt>QLetterArray</dt>
   <dd>A letter drawn in dots, one tweezer for each dot, on a grid of 5

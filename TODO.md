@@ -7,8 +7,6 @@ history of the repository.  When an item is finished, delete it.
 
 ## Checks that need the instrument or a person
 
-- [ ] **A recording queue** with the real camera: `StartRecording`, `Delay`,
-      `StopRecording`.
 - [ ] **The SLM**: do the traps land where they should?
 - [ ] **Share Video**: rehearse with several phones.  Does the Wi-Fi let them
       reach the computer and carry the traffic (2 to 7 Mb/s for each phone)?

@@ -47,6 +47,9 @@ class TrapSpec:
         The members of a group.
     isGroup : bool
         Whether the spec is that of a group, which may have no members.
+    composite : bool
+        Whether the group is used as a single trap, whose members keep
+        their relative amplitudes and phases.
     '''
 
     kind: str
@@ -56,6 +59,7 @@ class TrapSpec:
     params: tuple[tuple[str, object], ...] = ()
     children: tuple[TrapSpec, ...] = ()
     isGroup: bool = False
+    composite: bool = False
 
     def parameters(self) -> dict[str, object]:
         '''Return the parameters of the structuring field as a dict.'''
@@ -89,6 +93,19 @@ class TrapSpec:
                 yield from child.components(mine)
         else:
             yield self, mine
+
+    def units(self) -> Iterator[TrapSpec]:
+        '''Yield what is a trap in its own right, at any depth.
+
+        This is every trap that is not a group, and every composite.  The
+        members of a composite are parts of its design, not traps of their
+        own.
+        '''
+        if self.isGroup and not self.composite:
+            for child in self.children:
+                yield from child.units()
+        else:
+            yield self
 
     def leaves(self) -> Iterator[TrapSpec]:
         '''Yield the traps that are not groups, at any depth.'''

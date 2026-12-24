@@ -50,6 +50,11 @@ drops the fraction (it rounds toward zero, which is the floor for all but
 the phases within one level of :math:`-\pi`, where the quantity is negative
 and the level is 0).  The levels are 0 to 255, and a level is a step of
 :math:`\pi/128` of phase.
+
+The SLM keeps the phase of the superposition and loses its amplitude, so the
+traps do not get exactly the light that they were designed to have.
+:func:`light` measures what they get, and :func:`optimize` adjusts the complex
+amplitudes :math:`a_j` to make up for it.  The backends do not do this yet.
 '''
 from __future__ import annotations
 
@@ -69,6 +74,8 @@ __all__ = [
     'structure',
     'field',
     'quantize',
+    'light',
+    'optimize',
     'hologram',
 ]
 
@@ -186,7 +193,154 @@ def quantize(psi: Field) -> Hologram:
     return ((128. / np.pi) * np.angle(psi) + 127.).astype(np.uint8)
 
 
-def hologram(pattern: Iterable[TrapSpec], optics: Optics) -> Hologram:
+def _modes(pattern: Iterable[TrapSpec],
+           optics: Optics) -> tuple[list[Field], np.ndarray]:
+    r'''Return the mode of each trap and the complex amplitude of each.
+
+    The mode is the field :math:`D_j S_j` of the trap, scaled to a mean
+    square of 1.  The amplitude is that of the trap times the scale that was
+    taken out, which is 1 for all but composites.
+    '''
+    modes, amplitudes = [], []
+    for spec in (unit for top in pattern for unit in top.units()):
+        mode = displacement(spec.r, optics) * structure(spec, optics)
+        scale = np.sqrt(np.mean(np.abs(mode)**2))
+        modes.append(mode / (scale or 1.))
+        amplitudes.append(scale * spec.amplitude * np.exp(1j * spec.phase))
+    return modes, np.array(amplitudes, dtype=complex)
+
+
+def _overlap(mode: Field, phase: np.ndarray) -> complex:
+    '''Return the amplitude of the light that a phase puts in a mode.'''
+    return np.mean(np.conj(mode) * np.exp(1j * phase))
+
+
+def light(h: Hologram,
+          pattern: Iterable[TrapSpec],
+          optics: Optics) -> np.ndarray:
+    r'''Return the share of the light that a hologram puts in each trap.
+
+    An evenly lit SLM that shows the hologram :math:`H` has the field
+    :math:`e^{i\Phi}` with :math:`\Phi = \pi (H - 127) / 128`.  The light in
+    a trap is what that field has in common with the trap's own mode,
+
+    .. math::
+
+        I_j = |V_j|^2, \qquad
+        V_j = \left\langle D_j^{*} S_j^{*} e^{i\Phi} \right\rangle,
+
+    averaged over the SLM.  For a tweezer this is the intensity at the focus.
+    For a vortex or a ring it is all the light that goes into the ring with
+    the right twist, not the intensity at a point
+    (:cite:p:`curtis2002,polin2005`).  A composite is a single trap: its light
+    is all that goes into the pattern that its members make together.
+
+    Parameters
+    ----------
+    h : Hologram
+        The hologram.
+    pattern : iterable of TrapSpec
+        The top-level traps and groups.
+    optics : Optics
+        The calibration.
+
+    Returns
+    -------
+    np.ndarray
+        For each trap and each composite, in the order of
+        :meth:`~QHOT.lib.traps.trapspec.TrapSpec.units`, its part of
+        the light on the SLM: 1 is all of it.  The sum is the efficiency of
+        the hologram, if the traps do not overlap.
+    '''
+    modes, _ = _modes(pattern, optics)
+    phase = (np.pi / 128.) * (h.astype(float) - 127.)
+    return np.array([abs(_overlap(mode, phase))**2 for mode in modes])
+
+
+def optimize(pattern: Iterable[TrapSpec],
+             optics: Optics,
+             iterations: int) -> np.ndarray:
+    r'''Return complex amplitudes that give each trap the light it should have.
+
+    This is the weighted algorithm of Gerchberg and Saxton
+    (:cite:p:`dileonardo2007`), with the modes of the traps in place of
+    points of light, so that it works for traps of every kind
+    (:cite:p:`curtis2002,polin2005`).  It starts from the amplitudes
+    :math:`a_j = A_j e^{i\varphi_j}` of the superposition.  Each iteration
+    finds the phase of the superposition, and the light :math:`V_j` that it
+    puts in each trap,
+
+    .. math::
+
+        \Phi = \arg \sum_j a_j D_j S_j, \qquad
+        V_j = \left\langle D_j^{*} S_j^{*} e^{i\Phi} \right\rangle,
+
+    then gives each trap the phase that the light has there already, and more
+    weight if it has less light than its due,
+
+    .. math::
+
+        a_j \leftarrow |a_j| \, \frac{\bar g}{g_j} \, e^{i \arg V_j},
+        \qquad g_j = \frac{|V_j|}{A_j},
+
+    where :math:`\bar g` is the mean of the :math:`g_j`.  It changes nothing
+    when all the :math:`g_j` are equal and the light has the phases of the
+    traps: the light is then shared as :math:`A_j^2`.
+
+    The members of a plain group, such as an array, are traps like any
+    others.  A composite is a single trap: its amplitude and phase are
+    adjusted, and the relative amplitudes and phases of its members are not,
+    because they are its design.  Its mode is the superposition of the fields
+    of its members, and its share of the light is that of its members
+    together.
+
+    A trap that is designed to have no light, or cannot have any, is left as
+    it is.
+
+    Parameters
+    ----------
+    pattern : iterable of TrapSpec
+        The top-level traps and groups.
+    optics : Optics
+        The calibration.
+    iterations : int
+        How often to adjust the amplitudes.  With 0 they are those of the
+        traps.
+
+    Returns
+    -------
+    np.ndarray
+        The complex amplitude of the mode of each trap and each composite,
+        in the order of :meth:`~QHOT.lib.traps.trapspec.TrapSpec.units`.
+        The modes have a mean square of 1.
+    '''
+    modes, a = _modes(pattern, optics)
+    design = np.abs(a)
+    for _ in range(iterations):
+        phase = np.angle(_superpose(a, modes, optics))
+        v = np.array([_overlap(mode, phase) for mode in modes])
+        lit = (design > 0.) & (np.abs(v) > 0.)
+        if not lit.any():
+            break
+        gain = np.abs(v[lit]) / design[lit]
+        weight = np.abs(a[lit]) * gain.mean() / gain
+        a[lit] = weight * np.exp(1j * np.angle(v[lit]))
+    return a
+
+
+def _superpose(amplitudes: np.ndarray,
+               modes: list[Field],
+               optics: Optics) -> Field:
+    '''Return the sum of the modes, each times its complex amplitude.'''
+    psi = np.zeros(optics.shape, dtype=complex)
+    for a, mode in zip(amplitudes, modes, strict=True):
+        psi += a * mode
+    return psi
+
+
+def hologram(pattern: Iterable[TrapSpec],
+             optics: Optics,
+             iterations: int = 0) -> Hologram:
     r'''Return the hologram of a pattern of traps.
 
     Parameters
@@ -195,6 +349,9 @@ def hologram(pattern: Iterable[TrapSpec], optics: Optics) -> Hologram:
         The top-level traps and groups.
     optics : Optics
         The calibration.
+    iterations : int
+        How often to adjust the amplitudes of the traps (:func:`optimize`).
+        Default: 0, the superposition of the fields as they are designed.
 
     Returns
     -------
@@ -202,6 +359,11 @@ def hologram(pattern: Iterable[TrapSpec], optics: Optics) -> Hologram:
         The phase of the superposition :math:`\sum_j \psi_j` of the
         fields, as ``uint8``.
     '''
+    pattern = list(pattern)
+    if iterations > 0:
+        modes, _ = _modes(pattern, optics)
+        a = optimize(pattern, optics, iterations)
+        return quantize(_superpose(a, modes, optics))
     psi = np.zeros(optics.shape, dtype=complex)
     for spec in pattern:
         psi += field(spec, optics)

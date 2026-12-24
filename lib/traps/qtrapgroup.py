@@ -99,6 +99,7 @@ class QTrapGroup(QTrap):
             r=(x, y, z),
             children=tuple(child.spec() for child in self),
             isGroup=True,
+            composite=self.composite,
             **weight)
 
     def addTrap(self, traps: QTrap | list[QTrap]) -> None:

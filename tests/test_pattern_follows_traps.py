@@ -37,6 +37,7 @@ def describe(trap) -> TrapSpec:
             r=(trap.x, trap.y, trap.z),
             children=tuple(describe(c) for c in trap),
             isGroup=True,
+            composite=trap.composite,
             **weight,
         )
     return TrapSpec(

@@ -280,6 +280,125 @@ class TestSuperposition(unittest.TestCase):
         self.assertTrue((ref.field(spec, self.o) == 0).all())
 
 
+class TestOptimize(unittest.TestCase):
+
+    '''Each trap gets the light that it is designed to have.'''
+
+    def setUp(self):
+        self.o = Optics(shape=(128, 128), xc=0., yc=0.)
+        phases = np.random.default_rng(3).uniform(0., 2. * np.pi, 25)
+        self.grid = [tweezer(40. * (n % 5 - 2), 40. * (n // 5 - 2), 0., p).spec()
+                     for n, p in enumerate(phases)]
+        self.mixed = [
+            tweezer(-60., -50., 0., 0.3).spec(),
+            tweezer(70., -40., 5., 1.9, amplitude=2.).spec(),
+            QVortex(r=(-60., 70., 0.), ell=3, phase=4.).spec(),
+            QRingTrap(r=(60., 70., 0.), radius=20., ell=2, phase=5.).spec(),
+        ]
+
+    def spread(self, pattern, iterations):
+        '''The variation of the light, relative to the design.'''
+        h = ref.hologram(pattern, self.o, iterations)
+        design = np.array([u.amplitude**2 for s in pattern for u in s.units()])
+        share = ref.light(h, pattern, self.o) / design
+        return share.std() / share.mean()
+
+    def test_one_trap_gets_all_the_light(self):
+        for spec in (tweezer(20., 30., 4.).spec(),
+                     QVortex(r=(20., 30., 4.), ell=5, phase=1.).spec()):
+            with self.subTest(kind=spec.kind):
+                h = ref.hologram([spec], self.o)
+                (share,) = ref.light(h, [spec], self.o)
+                self.assertAlmostEqual(share, 1., places=3)
+
+    def test_there_is_no_light_where_there_is_no_trap(self):
+        h = ref.hologram([tweezer(0., 0.).spec()], self.o)
+        (share,) = ref.light(h, [tweezer(80., 60.).spec()], self.o)
+        self.assertLess(share, 1e-3)
+
+    def test_the_light_of_a_trap_does_not_depend_on_its_amplitude(self):
+        '''It is measured, not designed: also where none is wanted.'''
+        h = ref.hologram(self.mixed, self.o)
+        for amplitude in (0., 1., 3.):
+            with self.subTest(amplitude=amplitude):
+                there = tweezer(-60., -50., 0., amplitude=amplitude).spec()
+                (share,) = ref.light(h, [there], self.o)
+                self.assertGreater(share, 0.05)
+
+    def test_no_iterations_is_the_superposition(self):
+        a = ref.optimize(self.mixed, self.o, 0)
+        design = [a for s in self.mixed for _, a in s.components()]
+        np.testing.assert_allclose(a, design)
+
+    def test_a_grid_becomes_even(self):
+        self.assertGreater(self.spread(self.grid, 0), 0.1)
+        self.assertLess(self.spread(self.grid, 30), 0.02)
+
+    def test_every_kind_of_trap_gets_its_share(self):
+        self.assertGreater(self.spread(self.mixed, 0), 0.05)
+        self.assertLess(self.spread(self.mixed, 30), 0.02)
+
+    def test_groups_do_not_matter(self):
+        members = [tweezer(-60., -50., 0., 0.3), tweezer(70., -40., 5., 1.9),
+                   tweezer(10., 60., 0., 4.)]
+        loose = [m.spec() for m in members]
+        np.testing.assert_allclose(
+            ref.optimize([group(*members).spec()], self.o, 3),
+            ref.optimize(loose, self.o, 3))
+
+    def composite(self, **kwargs):
+        '''Three spots close enough to interfere, with phases by design.'''
+        c = Composite(r=(0., 0., 0.), **kwargs)
+        c.addTrap([tweezer(-6., 0., 0., 0.), tweezer(0., 0., 0., 2., amplitude=2.),
+                   group(tweezer(6., 0., 0., 4.))])
+        return c
+
+    def test_the_members_of_a_composite_keep_their_relative_phases(self):
+        '''The field of the pattern has the composite in it as designed.'''
+        spec = self.composite(phase=1.).spec()
+        alone = ref.field(spec, self.o)
+        modes, _ = ref._modes([*self.mixed, spec], self.o)
+        a = ref.optimize([*self.mixed, spec], self.o, 5)
+        self.assertEqual(len(a), len(self.mixed) + 1)
+        ratio = a[-1] * modes[-1] / alone
+        np.testing.assert_allclose(ratio, ratio[0, 0])
+
+    def test_a_composite_gets_the_light_of_its_members_together(self):
+        spec = self.composite(phase=1., amplitude=0.7).spec()
+        pattern = [*self.mixed, spec]
+        design = [u.amplitude**2 for s in self.mixed for u in s.units()]
+        design.append(np.mean(np.abs(ref.field(spec, self.o))**2))
+        share = ref.light(ref.hologram(pattern, self.o, 30), pattern, self.o)
+        share /= design
+        self.assertLess(share.std() / share.mean(), 0.02)
+
+    def test_a_composite_in_a_group_is_still_one_trap(self):
+        c, t = self.composite(phase=1.), tweezer(60., 60., 0., 1.)
+        loose = [c.spec(), t.spec()]
+        np.testing.assert_allclose(
+            ref.optimize([group(c, t).spec()], self.o, 3),
+            ref.optimize(loose, self.o, 3))
+
+    def test_a_composite_may_be_empty(self):
+        a = ref.optimize([*self.mixed, Composite().spec()], self.o, 2)
+        self.assertEqual(a[-1], 0.)
+        self.assertTrue(np.isfinite(a).all())
+
+    def test_a_trap_without_light_is_left_alone(self):
+        dark = [tweezer(0., 0., amplitude=0.).spec(),
+                QRingTrap(r=(20., 0., 0.), radius=0., ell=2, phase=0.).spec()]
+        a = ref.optimize([*self.mixed, *dark], self.o, 5)
+        self.assertTrue(np.isfinite(a).all())
+        self.assertEqual(a[-2], 0.)
+        np.testing.assert_allclose(a[:-2], ref.optimize(self.mixed, self.o, 5))
+
+    def test_nothing_to_optimize(self):
+        for pattern in ([], [tweezer(0., 0., amplitude=0.).spec()]):
+            with self.subTest(traps=len(pattern)):
+                h = ref.hologram(pattern, self.o, 5)
+                self.assertTrue((h == 127).all())
+
+
 class TestPlainGroupsAndComposites(unittest.TestCase):
 
     '''Plain groups have no amplitude of their own; composites do.'''

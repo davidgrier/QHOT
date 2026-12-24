@@ -10,7 +10,7 @@ layers below it.
    │  QHOT  (main window, QHOT.ui)                    │  application layer
    ├──────────────────┬───────────────────────────────┤
    │  QCGHTree        │  QHOTScreen  QSLMWidget        │  UI layer
-   │                  │  QSaveFile   QSLM              │
+   │  QShareWidget    │  QSaveFile   QSLM              │
    ├──────────────────┴───────────────────────────────┤
    │  QCGH (calibration, thread)  Backend             │  computation layer
    ├──────────────────────────────────────────────────┤
@@ -147,24 +147,28 @@ value.  :class:`~QHOT.lib.holograms.backends.Backend` computes holograms from
 a pattern and the optics.  The displacement is the outer product of a factor
 for each row and a factor for each column, so the fields of ``n`` plain
 tweezers add up to one matrix product.  Traps that share a structure are
-summed first and the structure applied once; structuring fields are kept by
-value (kind of trap and parameters), so a cache cannot go stale.  Asked for a
-number of ``iterations``, a backend also adjusts the amplitudes so that each
-trap gets the light that it should have
-(:func:`~QHOT.lib.holograms.reference.optimize`): each iteration is a
+summed first and the structure applied once.  Structuring fields are kept by
+value (kind of trap and parameters), so a cache cannot go stale.  The result is
+the phase of the field in levels of :math:`\pi/128`, as 8-bit integers with the
+fraction dropped (:func:`~QHOT.lib.holograms.reference.quantize`).
+
+**Optimization.**  Asked for a number of ``iterations``, a backend also adjusts
+the amplitudes so that each trap gets the light that it should have
+(:func:`~QHOT.lib.holograms.reference.optimize`).  Each iteration is a
 superposition and its reverse, the overlap of every trap with the phase of the
 sum, which is a matrix product too.  The worker thread keeps the amplitudes
-that the last iteration found, and the next hologram begins with them.  There
-is a backend for each kind of hardware, and all are tested against the
-reference.  The result is the phase of the field in levels of :math:`\pi/128`,
-as 8-bit integers with the fraction dropped
-(:func:`~QHOT.lib.holograms.reference.quantize`).  ``NumpyBackend`` computes
-on the CPU and needs nothing else.  ``NumbaBackend`` does the parts that NumPy
-does in several passes over memory in one parallel pass each, on all the
-cores. ``TorchBackend`` computes on an Apple GPU, CUDA or the CPU, quantizing
-on the device.  ``CupyBackend`` does the same on an NVIDIA GPU.  The
-accelerators are optional: ``pip install "QHOT[torch]"`` or ``"QHOT[numba]"``.
-By default QHOT uses PyTorch if it is installed, then numba, then NumPy.
+that the last iteration found, and the next hologram begins with them.
+
+**Backends.**  There is one for each kind of hardware, and all are tested
+against the reference.  By default QHOT uses PyTorch if it is installed, then
+numba, then NumPy.
+
+* ``NumpyBackend`` computes on the CPU and needs nothing else.
+* ``NumbaBackend`` does in one parallel pass over memory, on all the cores,
+  what takes NumPy several.  It needs ``pip install "QHOT[numba]"``.
+* ``TorchBackend`` computes on an Apple GPU, CUDA or the CPU, and quantizes on
+  the device.  It needs ``pip install "QHOT[torch]"``.
+* ``CupyBackend`` does the same on an NVIDIA GPU, and is used only on request.
 
 :class:`~QHOT.lib.holograms.qcgh.QCGH` holds the calibration (assigning an
 attribute emits ``recalculate``) and runs a worker thread with a backend.
@@ -205,6 +209,14 @@ fixed size (640 × 480), so that the shape cannot change under the engine
 that makes the holograms.
 :class:`~QHOT.lib.qslmwidget.QSLMWidget` shows a preview of the current
 hologram inside the main window.
+
+:class:`~QHOT.lib.qsharewidget.QShareWidget` is the Share tab.  It has two web
+screens of QVideo, because their rules differ.  Anybody on the network may
+watch the first, which shows what the video screen shows: its source is a
+:class:`~QHOT.lib.qscreensource.QScreenSource`, a picture of the screen for
+each frame, which a queue can also record.  The second is for the one tablet
+that moves the traps.  It must pair and be allowed, and its page draws the traps
+itself, over the video without them, so that they keep up with the fingers.
 
 Task framework — ``QHOT.lib.tasks`` / ``QHOT.tasks``
 -----------------------------------------------------
@@ -366,6 +378,10 @@ nothing of dialogs.  A name that it makes gets a counter if it is taken, so
 such a save never replaces an earlier one.  It also keeps the calibration, in
 ``~/.qhot/QCGHTree.toml``: a file that cannot be used is reported, and the
 defaults are used.
+
+:class:`~QHOT.lib.qsidecar.QSidecar` writes a TOML file beside each video, with
+the camera's settings, the calibration and the traps.  It is written when the
+recording starts, so that one that is cut short has it, and again at the end.
 
 A save that fails, for any reason, is reported in the status bar and leaves
 the file that was there as it was: the text of a file is made first, written

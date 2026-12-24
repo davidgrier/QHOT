@@ -20,7 +20,8 @@ except ImportError:  # run from the root of the repository
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
-DOCS = Path(__file__).resolve().parent.parent / 'docs'
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / 'docs'
 
 
 class Screen:
@@ -101,6 +102,28 @@ class TestThePage(unittest.TestCase):
         named = set(re.findall(r'^   \* - ``(\w+)``', table, re.M))
         named.discard('type')                   # the head of the column
         self.assertEqual(named, set(program_tasks()))
+
+
+class TestTheHelpPage(unittest.TestCase):
+    '''The Help tab has a list of the tasks too, for those who are offline.'''
+
+    def setUp(self):
+        page = (ROOT / 'help' / 'tasklist.html').read_text('utf-8')
+        self.rows = {}
+        for row in re.findall(r'<tr>(.*?)</tr>', page, re.S):
+            cells = re.findall(r'<td>(.*?)</td>', row, re.S)
+            for name in re.findall(r'<tt>(\w+)</tt>', ''.join(cells[:1])):
+                self.rows[name] = cells[-1]
+
+    def test_it_lists_the_tasks_that_exist(self):
+        self.assertEqual(set(self.rows), set(program_tasks()))
+
+    def test_every_parameter_is_in_the_row_of_its_task(self):
+        for name, cls in program_tasks().items():
+            for parameter in cls.parameters:
+                key = parameter['name']
+                with self.subTest(f'{name}.{key}'):
+                    self.assertIn(f'<tt>{key}</tt>', self.rows[name])
 
 
 if __name__ == '__main__':

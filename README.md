@@ -21,21 +21,22 @@ in real time using a live camera feed.
 
 ## Features
 
-- Real-time hologram computation (CGH) with GPU-optional acceleration
-- Optimized holograms, in which each trap gets the light that its amplitude
-  asks for
-- Interactive trap manipulation via camera overlay, with undo and redo
-- Modular trap types: single tweezers, vortex beams, ring traps, arrays, and
-  dot-matrix text patterns
-- Interactive display filter pipeline (smoothing, edge detection, RGB selection, sample-hold)
-- Task queues that add and move traps, record and take pictures, frame by
-  frame
-- Video recording, with the settings of the camera, the calibration and the
-  traps in a file beside each video
-- Live video on the phones and tablets of visitors, by scanning a QR code
-- Traps that you move by touch, on a tablet
-- Configuration save/restore via TOML
-- Full unit-test suite (1800+ tests)
+- **Move traps by hand.**  Add, drag, group, turn and lock traps on the live
+  video, in three dimensions, with undo and redo.
+- **Many kinds of trap.**  Tweezers, optical vortices, ring traps, arrays, and
+  text written in tweezers.
+- **Even traps.**  QHOT can optimize the hologram as you work, so that each
+  trap gets the light that its amplitude asks for.
+- **Fast holograms**, on an Apple or NVIDIA GPU or on all the cores of the
+  CPU.
+- **Automation.**  A queue of tasks adds and moves traps, records and takes
+  pictures, frame by frame.
+- **Recordings that say how they were made.**  A file beside each video has the
+  settings of the camera, the calibration and the traps.
+- **Filters for the live video**: smoothing, edges, color channels, and removal
+  of the background.
+- **Share the video.**  Visitors watch on their phones by scanning a QR code, and
+  a tablet can move the traps by touch.
 
 ## Requirements
 

@@ -40,15 +40,44 @@ The phase-only hologram
 -----------------------
 
 An SLM changes only the phase of the light.  The field that creates a
-set of traps is a superposition of the field that creates each trap, and
-the hologram is the phase of that sum (:cite:p:`curtis2002`).  This is
-the algorithm that :mod:`QHOT.lib.holograms.reference` states as plainly
-as possible, and that the backends in :mod:`QHOT.lib.holograms.backends`
-carry out.  Moving a trap across the field of view involves multiplying
+set of traps is a superposition of the field that creates each trap.  The
+hologram is the phase of that sum, and the variations of its amplitude,
+which the SLM cannot make, are discarded, as in the *kinoform* of
+:cite:t:`lesem1969`.  This is the algorithm that
+:mod:`QHOT.lib.holograms.reference` states as plainly as possible, and that
+the backends in :mod:`QHOT.lib.holograms.backends` carry out.
+
+The superposition of the fields of separate traps was used for optical
+tweezers by :cite:t:`liesener2000`.  :cite:t:`curtis2002` generalized it to
+traps of different kinds anywhere in three dimensions, each with a kernel
+of its own, and made it the starting point of a search for a better hologram.
+It is also known as the algorithm of *gratings and lenses*
+(:cite:p:`leach2006`), or of *prisms and lenses*, after the phases that
+move a trap across the field of view and along the axis.
+
+Moving a trap across the field of view involves multiplying
 its field by a phase ramp. Moving it along the optical axis involves
 adding a quadratic term to the phase of the complex field
 (:cite:p:`dufresne2001`). Both are described by
 :class:`~QHOT.lib.holograms.optics.Optics`.
+
+What superposition leaves out
+-----------------------------
+
+Discarding the amplitude has a price.  Some of the light goes astray, into
+*ghost* traps above all, and the traps are not exactly as bright as they
+were designed to be.  Both are worst for a regular array of traps that have
+the same phase, whose fields add up in a few places on the SLM and cancel in
+the rest.  Random relative phases do much better (:cite:p:`polin2005`), so a
+new trap in QHOT has a random phase.
+
+The phases of the traps do not matter to the particles that they hold, so
+they can be chosen to improve the hologram.  Starting from the
+superposition, :cite:t:`curtis2002` adjust them by iteration, in the manner of
+Gerchberg and Saxton, and calculate the light only at the traps;
+:cite:t:`dileonardo2007` also adjust the weight of each trap until all are as
+bright as they should be.  :cite:t:`polin2005` change the hologram itself, a
+pixel at a time.  QHOT does none of this: its hologram is the superposition.
 
 Structured traps
 ----------------

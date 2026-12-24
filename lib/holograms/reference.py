@@ -1,7 +1,7 @@
 r'''The hologram of a pattern of traps, stated as plainly as possible.
 
 This is the algorithm of linear superposition
-(:cite:p:`dufresne2001,curtis2002`), written to be read.
+(:cite:p:`liesener2000,curtis2002`), written to be read.
 It is slow and keeps nothing between calls, which is the point: it is the
 standard that every faster implementation is tested against.  The
 engines of QHOT are this, made quick.

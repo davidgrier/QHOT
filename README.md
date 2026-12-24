@@ -141,6 +141,9 @@ QHOT/
 - E. R. Dufresne and D. G. Grier, "Optical tweezer arrays and optical substrates
   created with diffractive optics," *Rev. Sci. Instrum.* **69**, 1974 (1998).
   https://doi.org/10.1063/1.1148883
+- J. Liesener, M. Reicherter, T. Haist, and H. J. Tiziani, "Multi-functional
+  optical tweezers using computer-generated holograms," *Opt. Commun.*
+  **185**, 77 (2000). https://doi.org/10.1016/S0030-4018(00)00990-1
 - J. E. Curtis, B. A. Koss, and D. G. Grier, "Dynamic holographic optical
   tweezers," *Opt. Commun.* **207**, 169 (2002).
   https://doi.org/10.1016/S0030-4018(02)01524-9

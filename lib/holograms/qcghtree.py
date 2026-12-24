@@ -212,8 +212,12 @@ class QCGHTree(ParameterTree):
 
         Only parameters that have a corresponding tree entry are applied;
         CGH fields with no tree representation (e.g. ``shape``) are
-        silently skipped.
+        silently skipped.  The default optical axis is the center of the
+        SLM, so it follows the shape of the CGH.
         '''
         if self._cgh is not None:
             self.settings = {k: v for k, v in self._cgh.settings.items()
                              if k in self._parameters}
+            optics = Optics(shape=self._cgh.shape)
+            self._parameters['xs'].setDefault(optics.xs)
+            self._parameters['ys'].setDefault(optics.ys)

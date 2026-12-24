@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+Before you update: the default position of the optical axis on the SLM (`xs`
+and `ys` in the CGH tab) is now the center of the SLM, not its corner.  QHOT
+keeps the calibration that it saved, so an instrument that is in use does not
+change.  If yours has `xs` and `ys` at 0 because nobody set them, right-click
+each and choose Default.
+
 ### Fixed
 
 - **Changing the spacing of an array, a letter or text keeps what was done to
@@ -11,6 +17,10 @@
 
 ### Changed
 
+- **The optical axis is at the center of the SLM by default**, for an SLM of
+  any shape.  It was at the corner, so with a beam that is centered on the
+  SLM a trap moved sideways when its `z` changed, and vortices and ring traps
+  were centered on the corner.
 - `QTrapArray`, `QLetterArray` and `QTextArray` share a base class,
   `QTrapLattice`, for a group that makes its own traps, evenly spaced.  A
   `QLetterArray` is no longer a `QTrapArray`, so it has no `nx`, `ny`,

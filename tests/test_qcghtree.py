@@ -209,6 +209,14 @@ class TestDefaults(unittest.TestCase):
                     self.assertEqual(parameter.defaultValue(), value)
                     self.assertEqual(parameter.value(), value)
 
+    def test_the_default_axis_is_the_center_of_the_slm_of_the_cgh(self):
+        cgh = QCGH(shape=(48, 64), xs=5., ys=6.)
+        self.widget.cgh = cgh
+        for name, center in (('xs', 31.5), ('ys', 23.5)):
+            with self.subTest(name=name):
+                self.widget._parameters[name].setToDefault()
+                self.assertEqual(getattr(cgh, name), center)
+
     def test_what_the_calibration_divides_by_cannot_be_zero(self):
         for name in ('wavelength', 'n_m', 'magnification', 'focallength',
                      'camerapitch', 'slmpitch', 'scale'):

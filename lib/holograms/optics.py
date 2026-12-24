@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 from functools import cached_property
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 import numpy as np
 
@@ -86,6 +86,8 @@ class Optics:
         Axial splay correction (dimensionless).
     xs, ys : float
         Coordinates of the optical axis in the SLM plane [phixels].
+        Default: the center of the SLM, where the axis of a well-aligned
+        instrument is.
     phis : float
         Tilt of the SLM relative to the optical axis [degrees].
     xc, yc, zc : float
@@ -103,13 +105,19 @@ class Optics:
     slmpitch: float = 8.
     scale: float = 3.
     splay: float = 0.01
-    xs: float = 0.
-    ys: float = 0.
+    xs: float = cast(float, None)   # the center, once the shape is known
+    ys: float = cast(float, None)
     phis: float = 8.
     xc: float = 320.
     yc: float = 240.
     zc: float = 0.
     thetac: float = 0.
+
+    def __post_init__(self) -> None:
+        '''Put the optical axis at the center of the SLM, unless told.'''
+        for name, size in (('xs', self.width), ('ys', self.height)):
+            if getattr(self, name) is None:
+                object.__setattr__(self, name, (size - 1) / 2.)
 
     @classmethod
     def from_settings(cls, settings: dict) -> Optics:

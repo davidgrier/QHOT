@@ -45,6 +45,22 @@ class TestOptics(unittest.TestCase):
         self.assertEqual(Optics.from_settings(cgh.settings).settings,
                          cgh.settings)
 
+    def test_the_axis_is_at_the_center_of_the_slm(self):
+        o = Optics(shape=(48, 64))
+        self.assertEqual((o.xs, o.ys), (31.5, 23.5))
+        self.assertAlmostEqual(o.x.sum(), 0.)
+        self.assertAlmostEqual(o.y.sum(), 0.)
+
+    def test_an_axis_that_is_given_is_kept(self):
+        o = Optics(shape=(48, 64), xs=0., ys=-2.)
+        self.assertEqual((o.xs, o.ys), (0., -2.))
+
+    def test_moving_a_trap_along_the_axis_does_not_move_it_sideways(self):
+        '''The light of the trap has no slope across a centered beam.'''
+        o = Optics(shape=(48, 64))
+        for phasor in o.phasors((o.xc, o.yc, 40.)):
+            np.testing.assert_allclose(phasor, phasor[::-1])
+
     def test_geometry_is_all_a_trap_gets(self):
         g = optics().geometry
         self.assertIsInstance(g, Geometry)

@@ -73,10 +73,10 @@ class TestInit(unittest.TestCase):
         self.assertAlmostEqual(QCGH().splay, 0.01)
 
     def test_default_xs(self):
-        self.assertAlmostEqual(QCGH().xs, 0.)
+        self.assertAlmostEqual(QCGH().xs, 255.5)
 
     def test_default_ys(self):
-        self.assertAlmostEqual(QCGH().ys, 0.)
+        self.assertAlmostEqual(QCGH().ys, 255.5)
 
     def test_default_phis(self):
         self.assertAlmostEqual(QCGH().phis, 8.)

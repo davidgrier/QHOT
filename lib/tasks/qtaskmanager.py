@@ -11,6 +11,7 @@ from qtpy import QtCore
 from pyqtgraph import ImageItem
 from QVideo.dvr import QDVRWidget
 from QHOT.lib.qsavefile import QSaveFile
+from QHOT.lib.qscreensource import QScreenSource
 from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.lib.holograms.qcgh import QCGH
 from QHOT.lib.tasks.qtask import QTask
@@ -45,7 +46,8 @@ class QTaskManager(QtCore.QObject):
     affecting the queue.
 
     The manager owns the resources that tasks work with (the trap
-    overlay, the CGH, the recorder, the file helper and the live image)
+    overlay, the CGH, the recorder, the file helper, the live image and the
+    screen)
     and gives them to each task as it takes the task (:meth:`register`,
     :meth:`load`, :meth:`inject`).
     All of them are required: the manager is one part of a program that
@@ -63,6 +65,8 @@ class QTaskManager(QtCore.QObject):
         The file helper, stored as ``self.save``.
     image : ImageItem
         The live video image, stored as ``self.image``.
+    screen : QScreenSource
+        What the screen shows, stored as ``self.screen``.
     parent : QObject or None
         Qt parent object.
 
@@ -81,7 +85,7 @@ class QTaskManager(QtCore.QObject):
     failed = QtCore.Signal(str)
 
     #: The resources that the manager gives to its tasks.
-    RESOURCES = ('overlay', 'cgh', 'dvr', 'save', 'image')
+    RESOURCES = ('overlay', 'cgh', 'dvr', 'save', 'image', 'screen')
 
     def __init__(self,
                  *,
@@ -90,6 +94,7 @@ class QTaskManager(QtCore.QObject):
                  dvr: QDVRWidget,
                  save: QSaveFile,
                  image: ImageItem,
+                 screen: QScreenSource,
                  parent: QtCore.QObject | None = None) -> None:
         super().__init__(parent)
         self.overlay = overlay
@@ -97,6 +102,7 @@ class QTaskManager(QtCore.QObject):
         self.dvr = dvr
         self.save = save
         self.image = image
+        self.screen = screen
         self._schedule: list[QTask] = []
         self._queue: deque[QTask] = deque()
         self._background: list[QTask] = []
@@ -211,6 +217,22 @@ class QTaskManager(QtCore.QObject):
             task._start()
             self.changed.emit()
         return task
+
+    def problem(self) -> tuple[QTask, str] | None:
+        '''Look for a task in the queue that could not do its work.
+
+        Returns
+        -------
+        tuple[QTask, str] or None
+            The first task whose :meth:`~QHOT.lib.tasks.qtask.QTask.check`
+            fails, and why; ``None`` if there is none.
+        '''
+        for task in self.queued:
+            try:
+                task.check()
+            except (OSError, ValueError) as error:
+                return task, str(error)
+        return None
 
     def pause(self, state: bool = True) -> None:
         '''Suspend or resume frame dispatch for all tasks.

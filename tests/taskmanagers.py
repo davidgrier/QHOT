@@ -6,7 +6,7 @@ from qtpy import QtCore
 from QHOT.lib.tasks import QTaskManager
 from QHOT.lib.tasks.qtask import QTask
 
-RESOURCES = 'overlay cgh dvr save image'.split()
+RESOURCES = 'overlay cgh dvr save image screen'.split()
 
 
 def program_tasks() -> dict:

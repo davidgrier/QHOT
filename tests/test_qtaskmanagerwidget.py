@@ -1,6 +1,6 @@
 '''Unit tests for QTaskManagerWidget.'''
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from qtpy import QtCore, QtWidgets, QtTest
 
@@ -394,6 +394,61 @@ class TestQTaskManagerWidgetParamTree(unittest.TestCase):
         self.assertIs(self.widget._selectedTask, t2)
         self.manager.pause(True)
         self.assertIs(self.widget._selectedTask, t2)
+
+
+class _Checked(QTask):
+    '''Task that knows whether it can do its work.'''
+
+    parameters = [dict(name='good', type='bool', value=True)]
+
+    def __init__(self, good: bool = True, **kwargs):
+        super().__init__(**kwargs)
+        self.good = good
+
+    def check(self):
+        if not self.good:
+            raise FileExistsError('it exists')
+
+
+class TestPlayChecksTheQueue(unittest.TestCase):
+
+    def setUp(self):
+        self.widget = QTaskManagerWidget()
+        self.manager, self.screen = _make_manager_with_screen()
+        self.widget.manager = self.manager
+        warning = patch.object(QtWidgets.QMessageBox, 'warning')
+        self.warning = warning.start()
+        self.addCleanup(warning.stop)
+
+    def test_a_good_queue_runs(self):
+        self.manager.enqueue([_Checked(), _Checked()])
+        self.widget._playButton.click()
+        self.assertFalse(self.manager.paused)
+        self.warning.assert_not_called()
+
+    def test_a_bad_task_keeps_the_queue_from_running(self):
+        bad = _Checked(good=False)
+        self.manager.enqueue([_Checked(), bad])
+        self.widget._playButton.click()
+        self.assertTrue(self.manager.paused)
+        self.assertIn('_Checked: it exists', self.warning.call_args.args)
+        self.assertIs(self.widget._selectedTask, bad)
+        bad.good = True
+        self.widget._playButton.click()
+        self.assertFalse(self.manager.paused)
+
+    def test_a_queue_that_runs_can_always_be_paused(self):
+        self.manager.enqueue([_Checked(), _Checked(good=False)])
+        self.manager.pause(False)
+        self.widget._playButton.click()
+        self.assertTrue(self.manager.paused)
+        self.warning.assert_not_called()
+
+    def test_a_value_that_is_refused_is_explained(self):
+        self.manager.enqueue([_Checked()])
+        self.widget._onTaskItemClicked(self.widget._queueList.item(0))
+        self.widget._taskTree.refused.emit('too long')
+        self.assertIn('too long', self.warning.call_args.args)
 
 
 class TestQTaskManagerWidgetRemove(unittest.TestCase):

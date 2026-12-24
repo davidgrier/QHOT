@@ -27,6 +27,7 @@ from QHOT.lib.holograms.qcghtree import QCGHTree
 from QHOT.lib.qhotscreen import QHOTScreen
 from QHOT.lib.qimagefile import QImageFile
 from QHOT.lib.qjsondocument import QJsonDocument
+from QHOT.lib.qscreensource import QScreenSource
 from QHOT.lib.qsidecar import QSidecar
 from QHOT.lib.qtomldocument import QTomlDocument
 from QHOT.lib.splash import say, splash
@@ -147,6 +148,7 @@ class QHOT(QtWidgets.QMainWindow):
             dvr=self.dvr,
             save=self.save,
             image=self.videoScreen.image,
+            screen=self.screenSource,
             parent=self)
         self.videoScreen.newFrame.connect(self.manager.step)
         # The manager reports that it has stopped, and the reason follows.
@@ -184,6 +186,9 @@ class QHOT(QtWidgets.QMainWindow):
                               framerate=10)
         self.share = QWebShareDialog(self.web, self)
         self.dvr.source = self.source
+        # for the tasks that record the traps as they move
+        self.screenSource = QScreenSource(self.videoScreen, self)
+        self.source.lost.connect(self.screenSource.lost)
         self.cghTree.cgh = self.cgh
         self.helpBrowser.setSearchPaths([str(self.HELPDIR)])
         self.helpBrowser.setSource(QtCore.QUrl('index.html'))
@@ -368,8 +373,11 @@ class QHOT(QtWidgets.QMainWindow):
         '''Offer another name when a recording to the one offered is over.
 
         A name that the user chose, or that a task was given, is theirs, and
-        is not changed.
+        is not changed.  A task may have recorded the screen, and the
+        Record button records the camera.
         '''
+        if not recording:
+            self.dvr.recorder.source = self.dvr.source
         if not recording and self.dvr.filename == self._videoName:
             self._offerVideoName()
 

@@ -27,7 +27,13 @@ class SaveTraps(QTask):
     '''
 
     parameters = (
-        dict(name='filename', type='str', value='', default=''),
+        dict(
+            name='filename',
+            type='filename',
+            value='',
+            default='',
+            placeholder='traps_<time>.json',
+        ),
     )
 
     def __init__(self, *, filename: str = '', **kwargs) -> None:

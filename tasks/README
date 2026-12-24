@@ -24,11 +24,14 @@ Writing a task
    of ``dict(name=..., type=..., value=..., default=...)``, and take them
    in ``__init__``.  Their names are data in files, so choose them with
    care.
-3. Override ``initialize()``, ``process(frame)`` and ``complete()``.  A task
+3. Override ``check()`` if the task can be known to fail before the queue
+   runs, such as a file name that cannot be used: it is called when the
+   user presses Play.
+4. Override ``initialize()``, ``process(frame)`` and ``complete()``.  A task
    fails the queue by raising when it cannot do what it was asked: an
    unattended run must not go on with the wrong traps.
-4. Import it in ``__init__.py`` and add it to ``__all__``.
-5. ``tests/test_task_contract.py`` takes every registered task through the
+5. Import it in ``__init__.py`` and add it to ``__all__``.
+6. ``tests/test_task_contract.py`` takes every registered task through the
    menu, the manager, the parameter tree and a queue file: a new task that
    does not fit fails there.
 

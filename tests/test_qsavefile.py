@@ -504,6 +504,15 @@ class TestTheHomeDirectory(_Base):
         self.assertEqual(path, str(self.home / 'x.toml'))
         self.assertEqual(self.save.readToml('~/x.toml'), {'a': 1})
 
+    def test_a_name_with_no_folder_is_in_the_data_directory(self):
+        path = self.save.writeJson([1], 'x.json')
+        self.assertEqual(path, str(self.save.datadir / 'x.json'))
+        self.assertEqual(self.save.readJson('x.json'), [1])
+
+    def test_an_absolute_path_is_as_it_is(self):
+        path = str(self.home / 'x.json')
+        self.assertEqual(self.save.path(path), path)
+
     def test_an_image(self):
         self.save.image(np.zeros((4, 4), dtype=np.uint8), '~/x.png')
         self.assertTrue((self.home / 'x.png').exists())

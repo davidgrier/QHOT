@@ -55,7 +55,7 @@ class SidecarCase(RealDVRCase):
         self.video = self.path('run.mkv')
 
     def record(self, frames=3):
-        startRecording(self.dvr, self.video, 10_000)
+        startRecording(self.dvr, self.files, self.video, 10_000)
         self.source.emit(frames)
         self.dvr.recorder.stop()
 
@@ -170,7 +170,7 @@ class TestWhenItIsWritten(SidecarCase):
             self.record()
 
     def test_a_file_is_there_while_the_recording_runs(self):
-        startRecording(self.dvr, self.video, 1000)
+        startRecording(self.dvr, self.files, self.video, 1000)
         try:
             data = self.read()
             self.assertEqual(data['recording']['video'], 'run.mkv')
@@ -183,7 +183,7 @@ class TestWhenItIsWritten(SidecarCase):
         self.assertIn('stop', self.read()['recording'])
 
     def test_the_traps_are_those_of_the_start(self):
-        startRecording(self.dvr, self.video, 1000)
+        startRecording(self.dvr, self.files, self.video, 1000)
         self.overlay.addTrap(QTweezer(r=(1., 2., 3.), phase=0.))
         self.dvr.recorder.stop()
         self.assertEqual(len(self.read()['traps']), 1)
@@ -203,14 +203,14 @@ class TestWhenItIsWritten(SidecarCase):
 class TestWhyARecordingStopped(SidecarCase):
 
     def test_the_reason_is_in_the_file(self):
-        startRecording(self.dvr, self.video, 1000)
+        startRecording(self.dvr, self.files, self.video, 1000)
         self.dvr.recorder.stopped.emit('the camera was lost')
         self.dvr.recorder.stop()
         self.assertEqual(self.read()['recording']['stopped'],
                          'the camera was lost')
 
     def test_a_reason_is_not_kept_for_the_next_recording(self):
-        startRecording(self.dvr, self.video, 1000)
+        startRecording(self.dvr, self.files, self.video, 1000)
         self.dvr.recorder.stopped.emit('the camera was lost')
         self.dvr.recorder.stop()
         self.video = self.path('second.mkv')

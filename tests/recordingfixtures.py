@@ -33,7 +33,24 @@ def make_dvr(filename: str = 'out.mkv', nframes: int = 10_000) -> MagicMock:
     dvr.filename = filename
     dvr.nframes.value.return_value = nframes
     dvr.isPlaying.return_value = False
+    dvr.isRecording.return_value = False
     return dvr
+
+
+def make_files(directory: str) -> MagicMock:
+    '''Return a mock file helper whose data directory is *directory*.'''
+    files = MagicMock()
+    files.path.side_effect = lambda name: os.path.join(
+        directory, os.path.expanduser(name))
+    return files
+
+
+def recording(task, dvr, directory: str = ''):
+    '''Give a task that records what the manager would.'''
+    task.dvr = dvr
+    task.save = make_files(directory)
+    task.screen = MagicMock()
+    return task
 
 
 class RealDVRCase(unittest.TestCase):

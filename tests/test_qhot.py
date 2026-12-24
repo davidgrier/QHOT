@@ -26,6 +26,7 @@ from QVideo.dvr import formats
 
 from QHOT.lib import QSLM
 from QHOT.lib.qhotscreen import QHOTScreen
+from QHOT.lib.qscreensource import QScreenSource
 from QHOT.lib.holograms import QCGH
 from QHOT.lib.holograms import reference as ref
 from QHOT.lib.traps import QTrapGroup
@@ -1013,7 +1014,7 @@ class TestTheNameOfAVideo(WindowCase):
         done = QtTest.QSignalSpy(self.dvr.recording)    # on, and off
         for n in range(1, 3):
             names.append(self.dvr.filename)
-            startRecording(self.dvr, '', nframes=3)
+            startRecording(self.dvr, self.window.save, '', nframes=3)
             self.assertTrue(wait_for(lambda n=n: len(done) >= 2 * n, 8000),
                             'the recording did not end')
         self.assertEqual(len(set(names)), 2)
@@ -1038,7 +1039,7 @@ class TestTheFileBesideAVideo(WindowCase):
     def record(self, filename='', frames=8):
         from QHOT.lib.tasks.recording import startRecording
         done = QtTest.QSignalSpy(self.dvr.recording)
-        startRecording(self.dvr, filename, nframes=frames)
+        startRecording(self.dvr, self.window.save, filename, nframes=frames)
         self.assertTrue(wait_for(lambda: len(done) >= 2, 8000),
                         'the recording did not end')
         QtTest.QTest.qWait(100)
@@ -1119,10 +1120,44 @@ class TestRecordingInAQueue(WindowCase):
             dict(type='Record', filename=str(self.video), nframes=10))
         self.assertRecorded()
 
+    def test_the_screen_shows_the_traps(self):
+        shape = Window.camera.read()[1].shape[:2]
+        self.overlay.addTweezer(60., 40.)
+        self.run_queue(
+            dict(
+                type='StartRecording',
+                filename=str(self.video),
+                source='screen',
+            ),
+            dict(type='MoveTraps', dx=30., step=2.),
+            dict(type='StopRecording'))
+        self.assertRecorded()
+        frames = formats.openVideo(str(self.video))
+        self.assertEqual(frames[0].shape, (*shape, 3))
+        about = tomllib.loads(self.video.with_suffix('.toml').read_text())
+        self.assertEqual(about['recording']['source'], 'screen')
+
+    def test_the_record_button_records_the_camera_again(self):
+        self.test_the_screen_shows_the_traps()
+        self.assertIs(self.dvr.recorder.source, self.window.source)
+
+    def test_nobody_else_gets_the_pictures_of_the_screen(self):
+        shapes = set()
+        self.window.videoScreen.newFrame.connect(
+            lambda frame, _: shapes.add(frame.shape[:2]))
+        self.test_the_screen_shows_the_traps()
+        self.assertEqual(shapes, {Window.camera.read()[1].shape[:2]})
+
+    def test_no_pictures_are_taken_while_nobody_records(self):
+        with patch.object(QScreenSource, '_picture') as picture:
+            QtTest.QTest.qWait(200)
+        picture.assert_not_called()
+
     def test_the_record_button(self):
         self.dvr.filename = str(self.video)
+        written = QtTest.QSignalSpy(self.dvr.recorder.frameNumber)
         self.dvr.recordButton.click()
-        QtTest.QTest.qWait(500)
+        self.assertTrue(wait_for(lambda: len(written) >= 10))
         self.dvr.stopButton.click()
         wait_for(lambda: not self.dvr.recorder.isRecording())
         self.assertRecorded()

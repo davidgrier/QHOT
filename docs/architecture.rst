@@ -218,6 +218,11 @@ up to three lifecycle hooks:
        ``initialize()`` when ``duration == 0``.  Use it to store
        results for the next task.
 
+The user's mistakes are found earlier.  ``check()`` is called for each
+task when the user presses Play, before any of them runs, and a task
+overrides it to raise if it could not do its work: the recording tasks look
+for a file that exists or a folder that does not.
+
 Every task progresses through four states — ``PENDING``, ``RUNNING``,
 ``COMPLETED``, ``FAILED`` — and emits ``started``, ``finished``, or
 ``failed`` at each transition.

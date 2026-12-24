@@ -30,7 +30,13 @@ class Snapshot(QTask):
     '''
 
     parameters = (
-        dict(name='filename', type='str', value='', default=''),
+        dict(
+            name='filename',
+            type='filename',
+            value='',
+            default='',
+            placeholder='<prefix>_<time>.png',
+        ),
         dict(name='prefix', type='str', value='snapshot', default='snapshot'),
     )
 

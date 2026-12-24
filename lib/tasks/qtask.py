@@ -10,6 +10,7 @@ from qtpy import QtCore
 from pyqtgraph import ImageItem
 from QVideo.dvr import QDVRWidget
 from QHOT.lib.qsavefile import QSaveFile
+from QHOT.lib.qscreensource import QScreenSource
 from QHOT.lib.traps.qtrapoverlay import QTrapOverlay
 from QHOT.lib.holograms.qcgh import QCGH
 
@@ -64,6 +65,8 @@ class QTask(QtCore.QObject):
         The file helper.
     image : ImageItem
         The live video image.
+    screen : QScreenSource
+        What the video screen shows, to be recorded.
     previous : QTask or None
         The blocking task that completed immediately before this one,
         set by the manager when the task is activated.
@@ -118,7 +121,10 @@ class QTask(QtCore.QObject):
     #: pyqtgraph Parameter specs for task-specific configurable fields.
     #: Override in subclasses.  Each entry is a dict accepted by
     #: ``Parameter.create``, e.g.
-    #: ``dict(name='filename', type='str', value='')``.
+    #: ``dict(name='filename', type='str', value='')``.  The type
+    #: ``'filename'`` shows ``placeholder`` while the name is empty, and
+    #: ``check`` is a function that raises ``ValueError`` for a value that
+    #: the user may not enter.
     parameters: ClassVar[Sequence[dict]] = ()
 
     overlay: QTrapOverlay
@@ -126,6 +132,7 @@ class QTask(QtCore.QObject):
     dvr: QDVRWidget
     save: QSaveFile
     image: ImageItem
+    screen: QScreenSource
     manager: QTaskManager
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -179,6 +186,15 @@ class QTask(QtCore.QObject):
 
         Override to release resources or store results that the
         next task can read via its ``self.previous`` attribute.
+        '''
+
+    def check(self) -> None:
+        '''Raise if the task could not do what its parameters ask.
+
+        Called when the user starts the queue, before any task runs, so
+        that a mistake is found while somebody is there to mend it.
+        Override it to check what is known then: a file name that cannot be
+        used, but not whether there is something to move.
         '''
 
     # ------------------------------------------------------------------

@@ -24,6 +24,8 @@ How a queue is written
 * The other keys are the parameters of the task.  A parameter that is left
   out has its default.  Numbers are numbers (``x = 320``, ``step = 0.5``),
   and text is in quotes (``filename = "run1.mkv"``).
+* A file name with no folder is in the data directory, ``~/data``, and one
+  may begin with ``~``.
 * Every task also takes ``delay``, the number of frames to wait before it
   starts, and the default is 0.
 * A ``#`` begins a comment.
@@ -83,7 +85,11 @@ The tasks
        named from ``prefix`` (default ``"snapshot"``) and the time.
    * - ``StartRecording``
      - Starts recording the video, and goes on to the next task.
-     - ``filename``, ``nframes`` (most frames to record, default 10000),
+     - ``filename``: the file; ``.mkv`` is added to a name with no
+       extension.  If left out, the file that the Video tab names.
+       ``source``: ``"camera"`` (default) or ``"screen"``, what the video
+       screen shows, with the filters and the traps.
+       ``nframes`` (most frames to record, default 10000),
        ``nskip`` (frames between recorded ones, default 1),
        ``overwrite`` (default false).
    * - ``StopRecording``
@@ -91,7 +97,7 @@ The tasks
      - none
    * - ``Record``
      - Records the video for as long as the task lasts.
-     - ``filename``, ``nframes`` (how many frames; 0, the default, is
+     - ``filename``, ``source``, ``nframes`` (how many frames; 0, the default, is
        until the task is stopped), ``overwrite`` (default false).
 
 When something is wrong
@@ -105,3 +111,7 @@ nothing runs half-written:
 * a table with no ``type``: ``a task needs a 'type'``;
 * a file with no ``[[tasks]]``: ``the file has no [[tasks]] tables``;
 * a fault in the TOML itself, with the line where TOML found it.
+
+The files of the recording tasks are checked when you press Play, before any
+task runs: an extension that cannot be written, a folder that does not exist,
+or a file that exists when ``overwrite`` is false.

@@ -22,7 +22,8 @@
 </ol>
 <p>While QHOT records, the camera panel is disabled so that the settings
   of the camera cannot change in the middle of a video.  The recording is
-  the video from the camera, without the filters and the trap markers.</p>
+  the video from the camera, without the filters and the trap markers;
+  a queue can record those too (below).</p>
 
 <p>Beside each video QHOT writes a file with the same name and the ending
   <tt>.toml</tt>, which you can read in any text editor.  It says how the
@@ -41,10 +42,21 @@
 <h3>Recording as part of a queue</h3>
 <p>A <a href="taskhowto.html">queue of tasks</a> can start and stop a
   recording at exactly the right moment, for example while it moves a
-  trap.  A task never asks questions: if the file exists, or cannot be
-  written, the task fails and the queue stops.  See the tasks
+  trap.  The file names are checked when you press Play.  A task that is
+  running never asks questions: if the recording cannot start, the task
+  fails and the queue stops.  See the tasks
   <tt>StartRecording</tt>, <tt>StopRecording</tt> and <tt>Record</tt> in
   <a href="tasklist.html">The tasks</a>.</p>
+
+<h3>Recording the traps as they move</h3>
+<p>The recording tasks have a setting <tt>source</tt>.  With
+  <tt>camera</tt> they record the frames of the camera, which is what to
+  measure from.  With <tt>screen</tt> they record what you see: the video
+  with its filters and the trap markers, which is good for a talk.  Such a
+  video has the size of the camera's frames, whatever the size of the
+  window, and as many frames a second as the screen shows, which is less
+  than 30.  The file beside the video says
+  which source it was made from.</p>
 <hr>
 </body>
 </html>

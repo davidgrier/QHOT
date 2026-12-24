@@ -39,7 +39,9 @@ class QSaveFile(QtCore.QObject):
 
     Automatically creates a timestamped data directory (``~/data``) and
     a hidden configuration directory (``~/.{parent_classname}``) on
-    construction.  A file name may begin with ``~``, the home directory.
+    construction.  A file name may begin with ``~``, the home directory,
+    and a relative path is in the data directory, wherever the program was
+    started.
 
     Parameters
     ----------
@@ -69,6 +71,22 @@ class QSaveFile(QtCore.QObject):
     def timestamp() -> str:
         '''Return the current date and time as a compact string.'''
         return datetime.now().strftime('%Y%m%d_%H%M%S')
+
+    def path(self, filename: str) -> str:
+        '''Return the absolute path that a file name stands for.
+
+        Parameters
+        ----------
+        filename : str
+            A path that may begin with ``~``, the home directory, or be
+            relative to the data directory.
+
+        Returns
+        -------
+        str
+            The path: ``~/data/run.mkv`` for ``run.mkv``.
+        '''
+        return str(self.datadir / os.path.expanduser(filename))
 
     def filename(self,
                  prefix: str | None = None,
@@ -160,7 +178,7 @@ class QSaveFile(QtCore.QObject):
         OSError
             If the file cannot be written.
         '''
-        filename = os.path.expanduser(
+        filename = self.path(
             filename or self.filename(prefix=prefix, suffix='.png'))
         if Path(filename).suffix.lower() not in self.IMAGE_SUFFIXES:
             raise ValueError(
@@ -226,13 +244,12 @@ class QSaveFile(QtCore.QObject):
             If the data cannot be written as JSON; a file that is there is
             left as it was.
         '''
-        filename = os.path.expanduser(
+        filename = self.path(
             filename or self.filename(prefix=prefix, suffix='.json'))
         self._write(filename, json.dumps(data, indent=2))
         return filename
 
-    @staticmethod
-    def readJson(filename: str) -> Any:
+    def readJson(self, filename: str) -> Any:
         '''Read the data in a JSON file.
 
         Parameters
@@ -252,7 +269,7 @@ class QSaveFile(QtCore.QObject):
         ValueError
             If the file is not JSON.
         '''
-        with open(os.path.expanduser(filename), encoding='utf-8') as f:
+        with open(self.path(filename), encoding='utf-8') as f:
             return json.load(f)
 
     def writeToml(self,
@@ -286,7 +303,7 @@ class QSaveFile(QtCore.QObject):
         OSError
             If the file cannot be written.
         '''
-        filename = os.path.expanduser(
+        filename = self.path(
             filename or self.filename(prefix=prefix, suffix='.toml'))
         doc = tomlkit.document()
         for line in header.splitlines():
@@ -298,8 +315,7 @@ class QSaveFile(QtCore.QObject):
         self._write(filename, tomlkit.dumps(doc))
         return filename
 
-    @staticmethod
-    def readToml(filename: str) -> dict:
+    def readToml(self, filename: str) -> dict:
         '''Read the table in a TOML file.
 
         Parameters
@@ -319,7 +335,7 @@ class QSaveFile(QtCore.QObject):
         ValueError
             If the file is not TOML; the message says where.
         '''
-        with open(os.path.expanduser(filename), 'rb') as f:
+        with open(self.path(filename), 'rb') as f:
             return tomllib.load(f)
 
     def toToml(self, qobj: Configurable) -> str:

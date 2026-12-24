@@ -37,6 +37,12 @@ QSaveFile
 .. automodule:: QHOT.lib.qsavefile
    :members:
 
+QScreenSource
+-------------
+
+.. automodule:: QHOT.lib.qscreensource
+   :members:
+
 QSidecar
 --------
 

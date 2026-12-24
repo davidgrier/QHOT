@@ -7,12 +7,19 @@
 - **File > Share Video** shows the live video on phones and tablets: a group
   of visitors scans one QR code and watches in a browser.  It is view only,
   and ends when the window with the code is closed.
+- **`StartRecording` and `Record` can record the screen**, with the traps as
+  they move: `source = "screen"`.  The file beside the video says so.
 
 ### Changed
 
 - **The camera flags `-b`, `-i`, `-m` and `-v` go away with QVideo 4.34**,
   which has no backends of their own for Basler, IDS, MATRIX VISION and Allied
   Vision cameras.  Use `-g`, which is for any GenICam camera.
+- **A file name with no folder is in the data directory**, in every task, and
+  not in the folder where QHOT was started.  A video with no extension is
+  `.mkv`.
+- **The file names of the recording tasks are checked before a queue runs**: a
+  message says what is wrong when the name is entered or Play is pressed.
 
 ### Fixed
 
@@ -31,6 +38,8 @@
   undone.
 - **A recording does not write over a queue file of the same name.**  The
   file beside `run.mkv` is `run.mkv.toml` if `run.toml` is something else.
+- **Recording from a queue does not log a warning for every feature of a
+  GenICam camera**, and stopping a queue is not logged as a failure.
 - **The status bar says why a queue failed**, and Play is disabled until Stop
   has gone back to the first task.
 - **The program no longer ends** when a trap is cleared or undone while the

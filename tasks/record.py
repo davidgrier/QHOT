@@ -1,10 +1,17 @@
 from QHOT.lib.tasks.qtask import QTask
-from QHOT.lib.tasks.recording import startRecording
+from QHOT.lib.tasks.recording import (
+    FILENAME,
+    OVERWRITE,
+    SOURCE,
+    checkRecording,
+    checkSource,
+    startRecording,
+)
 
 
 class Record(QTask):
 
-    '''Record video from the camera to a file.
+    '''Record video to a file.
 
     Starts the recorder of ``dvr`` in ``initialize()`` and stops it in
     ``complete()``, without clicks on the buttons of the DVR widget.  The
@@ -18,7 +25,8 @@ class Record(QTask):
     The task fails, and with it the queue, if the recording cannot start:
     there is no camera, a video is playing, a recording is already running,
     the file name has an extension that cannot be written, or the file
-    exists and ``overwrite`` is ``False``.  No dialog interrupts the run.
+    exists and ``overwrite`` is ``False``.  No dialog interrupts the run;
+    what can be known before it is checked when the user presses Play.
 
     Typically registered as a non-blocking (background) task so that
     trap-manipulation tasks proceed in parallel::
@@ -30,7 +38,12 @@ class Record(QTask):
     ----------
     filename : str
         File to record to.  If ``''`` (default), the file name that the
-        DVR widget shows is used.
+        DVR widget shows is used.  A name with no extension is given ``.mkv``,
+        and a relative path is in the data directory.
+    source : str
+        What to record: ``'camera'`` (default), the frames of the camera,
+        or ``'screen'``, what the video screen shows, with the filters and
+        the markers of the traps.
     nframes : int
         Number of frames of the display to record.  ``0`` (default)
         records until the task is stopped.
@@ -41,20 +54,23 @@ class Record(QTask):
     '''
 
     parameters = (
-        dict(name='filename', type='str', value='', default=''),
+        FILENAME,
+        SOURCE,
         dict(name='nframes', type='int', value=0, default=0, min=0),
-        dict(name='overwrite', type='bool', value=False, default=False),
+        OVERWRITE,
     )
 
     def __init__(self,
                  *,
                  filename: str = '',
+                 source: str = 'camera',
                  nframes: int = 0,
                  overwrite: bool = False,
                  **kwargs) -> None:
         duration = nframes if nframes > 0 else None
         super().__init__(duration=duration, **kwargs)
         self.filename = filename
+        self.source = checkSource(source)
         self.overwrite = bool(overwrite)
         self._nframes = int(nframes)
         self._recording = False
@@ -69,12 +85,17 @@ class Record(QTask):
         self._nframes = int(value)
         self.duration = self._nframes if self._nframes > 0 else None
 
+    def check(self) -> None:
+        checkRecording(self.dvr, self.save, self.filename, self.overwrite)
+
     def initialize(self) -> None:
         startRecording(
             self.dvr,
+            self.save,
             self.filename,
             self.dvr.nframes.value(),
             overwrite=self.overwrite,
+            screen=self.screen if self.source == 'screen' else None,
         )
         self._recording = True
 

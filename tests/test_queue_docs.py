@@ -4,13 +4,13 @@ A person writes a queue from what the documentation says, so the example
 must open, and every task and every parameter must be in the page.
 '''
 import re
+import tomllib
 import unittest
 from pathlib import Path
 
 from qtpy import QtWidgets
 
 import QHOT.tasks
-from QHOT.lib.qsavefile import QSaveFile
 from QHOT.lib.tasks.qtask import QTask
 
 try:
@@ -33,7 +33,8 @@ class Screen:
 class TestTheExample(unittest.TestCase):
 
     def setUp(self):
-        self.table = QSaveFile.readToml(str(DOCS / 'examples' / 'queue.toml'))
+        self.table = tomllib.loads(
+            (DOCS / 'examples' / 'queue.toml').read_text('utf-8'))
 
     def test_it_is_a_list_of_tasks(self):
         self.assertEqual(list(self.table), ['tasks'])

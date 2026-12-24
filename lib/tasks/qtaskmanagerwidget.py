@@ -246,8 +246,33 @@ class QTaskManagerWidget(QtWidgets.QWidget):
 
     @QtCore.Slot()
     def _onPlayClicked(self) -> None:
-        if self._manager is not None:
-            self._manager.pause(not self._manager.paused)
+        '''Run the queue, if its tasks can do their work, or pause it.'''
+        manager = self._manager
+        if manager is None:
+            return
+        problem = manager.problem() if manager.paused else None
+        if problem is None:
+            manager.pause(not manager.paused)
+        else:
+            self._showProblem(*problem)
+
+    def _showProblem(self, task: QTask, reason: str) -> None:
+        '''Show the task that keeps the queue from running, and say why.'''
+        for row in range(self._queueList.count()):
+            if _taskAt(self._queueList, row) is task:
+                item = cast(QtWidgets.QListWidgetItem,
+                            self._queueList.item(row))
+                self._queueList.setCurrentItem(item)
+                self._onTaskItemClicked(item)
+        QtWidgets.QMessageBox.warning(
+            self,
+            'The queue cannot run',
+            f'{type(task).__name__}: {reason}')
+
+    @QtCore.Slot(str)
+    def _onRefused(self, reason: str) -> None:
+        '''Say why a value that the user entered was not taken.'''
+        QtWidgets.QMessageBox.warning(self, 'Not a valid parameter', reason)
 
     @QtCore.Slot()
     def _onStopClicked(self) -> None:
@@ -274,6 +299,7 @@ class QTaskManagerWidget(QtWidgets.QWidget):
         if task is not None and type(task).parameters:
             self._taskTree = QTaskTree(task)
             self._taskTree.setMinimumHeight(80)
+            self._taskTree.refused.connect(self._onRefused)
             self._paramsLayout.addWidget(self._taskTree)
 
     @QtCore.Slot(QtCore.QPoint)

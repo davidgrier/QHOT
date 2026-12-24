@@ -1,7 +1,7 @@
 '''Unit tests for QTaskTree.'''
 import unittest
 
-from qtpy import QtWidgets
+from qtpy import QtTest, QtWidgets
 
 from QHOT.lib.tasks.qtask import QTask
 from QHOT.lib.tasks.qtasktree import QTaskTree
@@ -103,6 +103,71 @@ class TestQTaskTreeSync(unittest.TestCase):
         self.assertAlmostEqual(task.alpha, 2.0)
         tree2._params.child('alpha').setValue(3.0)
         self.assertAlmostEqual(task.alpha, 3.0)
+
+
+class _Named(QTask):
+    '''Task with the name of a file, which may not be long.'''
+
+    @staticmethod
+    def short(name):
+        if len(name) > 4:
+            raise ValueError('too long')
+
+    parameters = [
+        dict(
+            name='filename',
+            type='filename',
+            value='',
+            default='',
+            placeholder='automatic',
+            check=short.__func__,
+        ),
+    ]
+
+    def __init__(self, filename: str = '', **kwargs):
+        super().__init__(**kwargs)
+        self.filename = filename
+
+
+class TestTheNameOfAFile(unittest.TestCase):
+
+    def setUp(self):
+        self.task = _Named()
+        self.tree = QTaskTree(self.task)
+        self.refused = QtTest.QSignalSpy(self.tree.refused)
+        self.item = self.tree.invisibleRootItem().child(0).child(0)
+
+    def enter(self, text):
+        '''Type a name, as a user does.'''
+        self.item.widget.setText(text)
+        self.item.widget.editingFinished.emit()
+
+    def test_an_empty_name_says_what_it_means(self):
+        self.assertEqual(self.item.displayLabel.text(), 'automatic')
+        self.assertEqual(self.item.widget.placeholderText(), 'automatic')
+        self.assertEqual(self.task.filename, '')
+
+    def test_a_name_replaces_it_and_it_comes_back(self):
+        self.enter('run')
+        self.assertEqual(self.task.filename, 'run')
+        self.assertEqual(self.item.displayLabel.text(), 'run')
+        self.enter('')
+        self.assertEqual(self.item.displayLabel.text(), 'automatic')
+
+    def test_a_name_that_is_refused_leaves_the_old_one(self):
+        self.enter('run')
+        self.enter('too long')
+        self.assertEqual(self.task.filename, 'run')
+        self.assertEqual(self.item.widget.text(), 'run')
+        self.assertEqual(self.item.displayLabel.text(), 'run')
+        self.assertEqual([self.refused[i][0]
+                          for i in range(len(self.refused))],
+                         ['filename: too long'])
+
+    def test_a_name_can_be_entered_after_one_was_refused(self):
+        self.enter('too long')
+        self.enter('new')
+        self.assertEqual(self.task.filename, 'new')
 
 
 if __name__ == '__main__':

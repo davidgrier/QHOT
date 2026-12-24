@@ -13,6 +13,7 @@ from pyqtgraph.parametertree import ParameterItem
 from QVideo import __version__ as QVIDEO_VERSION
 
 from QHOT import __version__ as QHOT_VERSION
+from QHOT.lib.qscreensource import QScreenSource
 
 if TYPE_CHECKING:
     from QVideo.dvr import QDVRWidget
@@ -65,9 +66,11 @@ class QSidecar(QtCore.QObject):
     settings of the video.  It says:
 
     ``[recording]``
-        The video, the time that it started and ended [ISO 8601, with the
-        offset from UTC], how long that was [s], the number of frames that
-        were written, and why the recorder stopped, if it did so itself.
+        The video, its source (``camera``, or ``screen`` for a picture of
+        the screen, which is not for measurements), the time that it
+        started and ended [ISO 8601, with the offset from UTC], how long
+        that was [s], the number of frames that were written, and why the
+        recorder stopped, if it did so itself.
         The times are those of the recorder, which starts a little before
         the first frame and ends a little after the last; the times of the
         frames are those of the video.
@@ -180,9 +183,11 @@ class QSidecar(QtCore.QObject):
         self._path = self.pathOf(video)
         self.tree.flush()               # the camera has what the tree shows
         self._running = True
+        screen = isinstance(self.dvr.recorder.source, QScreenSource)
         self._data = plain({
             'format': FORMAT,
             'recording': {'video': Path(video).name,
+                          'source': 'screen' if screen else 'camera',
                           'start': self._start},
             'software': {'QHOT': QHOT_VERSION, 'QVideo': QVIDEO_VERSION},
             'camera': self._camera(),

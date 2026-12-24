@@ -2,7 +2,8 @@
 import json
 import tempfile
 import unittest
-from unittest.mock import MagicMock
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 from qtpy import QtWidgets
 
@@ -23,6 +24,13 @@ app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 def _run(task):
     task._start()
     task._step()
+
+
+def files():
+    '''Return a file helper that reads files, in no directory of the user.'''
+    with tempfile.TemporaryDirectory() as home, \
+            patch.object(Path, 'home', return_value=Path(home)):
+        return QSaveFile(QtWidgets.QMainWindow())
 
 
 class TestLoadTrapsInit(unittest.TestCase):
@@ -49,6 +57,7 @@ class TestLoadTrapsExecution(unittest.TestCase):
 
     def setUp(self):
         self.overlay = MagicMock()
+        self.save = files()
         self.trap_data = [{'type': 'QTweezer', 'x': 10., 'y': 20., 'z': 0.}]
         self.tmp = tempfile.NamedTemporaryFile(
             suffix='.json', mode='w', delete=False)
@@ -61,7 +70,7 @@ class TestLoadTrapsExecution(unittest.TestCase):
         self.overlay.fromList.assert_called_once_with(self.trap_data)
 
     def attach(self, task):
-        return attached(task, overlay=self.overlay, save=QSaveFile)
+        return attached(task, overlay=self.overlay, save=self.save)
 
     def test_empty_filename_fails_and_leaves_the_traps(self):
         task = self.attach(LoadTraps(filename=''))

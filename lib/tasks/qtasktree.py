@@ -1,11 +1,45 @@
-from qtpy import QtCore
-from pyqtgraph.parametertree import Parameter, ParameterTree
+from qtpy import QtCore, QtWidgets
+from pyqtgraph.parametertree import (
+    Parameter,
+    ParameterTree,
+    registerParameterType,
+)
+from pyqtgraph.parametertree.parameterTypes import StrParameterItem
 
 
 from QHOT.lib.tasks.qtask import QTask
 
 
 __all__ = ['QTaskTree']
+
+
+class FileNameItem(StrParameterItem):
+
+    '''The name of a file, which says what an empty name means.'''
+
+    def makeWidget(self) -> QtWidgets.QLineEdit:
+        '''Return the editor, which shows the placeholder while empty.'''
+        widget = super().makeWidget()
+        widget.setPlaceholderText(self.param.opts.get('placeholder', ''))
+        return widget
+
+    def updateDisplayLabel(self, value=None) -> None:
+        '''Show the name, or the placeholder, grayed, if it is empty.'''
+        super().updateDisplayLabel(value)
+        empty = not self.displayLabel.text()
+        if empty:
+            self.displayLabel.setText(self.param.opts.get('placeholder', ''))
+        self.displayLabel.setEnabled(not empty)
+
+
+class QFileNameParameter(Parameter):
+
+    '''A parameter that is the name of a file, or empty.'''
+
+    itemClass = FileNameItem  # pyright: ignore[reportAssignmentType]
+
+
+registerParameterType('filename', QFileNameParameter, override=True)
 
 
 class QTaskTree(ParameterTree):
@@ -31,7 +65,17 @@ class QTaskTree(ParameterTree):
     ----------
     task : QTask
         The task being displayed (read-only).
+
+    Signals
+    -------
+    refused : Signal(str)
+        Emitted with the reason when a value that the user entered cannot
+        be used.  The task keeps the value that it had, and the tree shows
+        it again.
     '''
+
+    #: Emitted with the reason when a value cannot be used.
+    refused = QtCore.Signal(str)
 
     def __init__(self, task: QTask, *args, **kwargs) -> None:
         kwargs.setdefault('showHeader', False)
@@ -65,4 +109,21 @@ class QTaskTree(ParameterTree):
             return
         for param, change, value in changes:
             if change == 'value':
-                setattr(self._task, param.name(), value)
+                self._set(param, value)
+
+    def _set(self, param: Parameter, value: object) -> None:
+        '''Give the task a value, or refuse it and show the old one.'''
+        name = param.name()
+        check = param.opts.get('check')
+        if check is not None:
+            try:
+                check(value)
+            except ValueError as error:
+                self._ignoreSync = True
+                try:
+                    param.setValue(getattr(self._task, name))
+                finally:
+                    self._ignoreSync = False
+                self.refused.emit(f'{name}: {error}')
+                return
+        setattr(self._task, name, value)

@@ -6,7 +6,7 @@ from qtpy import QtTest
 from QHOT.lib.tasks.qtask import QTask
 from QHOT.tasks.startrecording import StartRecording
 from QHOT.tasks.stoprecording import StopRecording
-from recordingfixtures import RealDVRCase, make_dvr
+from recordingfixtures import RealDVRCase, make_dvr, recording
 
 try:
     from taskmanagers import attached
@@ -93,7 +93,7 @@ class TestStopRecordingSerialization(unittest.TestCase):
 class TestStopRecordingWithARealRecorder(RealDVRCase):
 
     def test_stops_a_recording_and_keeps_the_frames(self):
-        start = attached(
+        start = recording(
             StartRecording(filename=self.path(), nframes=100),
             dvr=self.dvr,
         )

@@ -58,12 +58,18 @@
   that is spelled wrong or a parameter that does not exist, the status bar
   says what is wrong, and the file is not opened.</p>
 
+<h3>When a file name cannot be used</h3>
+<p>A video whose name has an ending that QHOT cannot write is refused as you
+  enter it.  When you press Play, QHOT checks the files of the recording
+  tasks before anything moves.  If a file exists already (and you did not
+  check <tt>overwrite</tt>), or its folder does not exist, a message says
+  so, the task is shown for you to change, and the queue waits.</p>
+
 <h3>When a task fails</h3>
 <p>A task that cannot do its work turns red, and the queue does not
   run the tasks after it.  The status bar says why.  For example, <tt>LoadTraps</tt> fails if it
   has no file name or the file cannot be read, and the recording tasks
-  fail if the file exists (and you did not allow replacing it), cannot be
-  written, or a video is playing.  Fix the cause, press <b>Stop</b> to go
+  fail if a video is playing.  Fix the cause, press <b>Stop</b> to go
   back to the first task, and press <b>Play</b>.</p>
 <hr>
 </body>

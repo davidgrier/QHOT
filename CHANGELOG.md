@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.9.0] — 2026-12-24
+
 ### Added
 
 - **A Share tab**, in place of File > Share Video.  *Share the video* shows the

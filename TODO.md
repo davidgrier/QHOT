@@ -7,7 +7,7 @@ history of the repository.  When an item is finished, delete it.
 
 ## Checks that need the instrument or a person
 
-- [ ] **Version 2.8 on the instrument.**  Write down `xs`, `ys`, `xc` and `yc`
+- [ ] **Version 2.9 on the instrument.**  Write down `xs`, `ys`, `xc` and `yc`
       first, then check:
   - [ ] Traps land on their markers, also one that is far from both axes, and
         those of a rotated array.

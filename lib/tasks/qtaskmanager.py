@@ -436,11 +436,11 @@ class QTaskManager(QtCore.QObject):
     @QtCore.Slot(str)
     def _onBlockingFailed(self, reason: str) -> None:
         task = self.sender()
-        logger.error(f'Blocking task {type(task).__name__} '
-                     f'failed ({reason}); clearing pending tasks')
         self._queue.clear()
         failed = self._current is task
         if failed:
+            logger.error(f'Blocking task {type(task).__name__} '
+                         f'failed ({reason}); clearing pending tasks')
             self._current = None
             self._currentStepped = False
         self.changed.emit()
@@ -458,10 +458,10 @@ class QTaskManager(QtCore.QObject):
     @QtCore.Slot(str)
     def _onBackgroundFailed(self, reason: str) -> None:
         task = cast(QTask, self.sender())
-        logger.error(f'Background task {type(task).__name__} '
-                     f'failed: {reason}')
         failed = task in self._background
         if failed:
+            logger.error(f'Background task {type(task).__name__} '
+                         f'failed: {reason}')
             self._background.remove(task)
         self.changed.emit()
         if failed:

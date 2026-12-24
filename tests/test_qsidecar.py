@@ -8,6 +8,9 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from qtpy import QtTest, QtWidgets
 
+from QVideo.cameras.Noise import QNoiseCamera
+from QVideo.lib import QCameraTree
+
 from QHOT.lib import QSaveFile
 from QHOT.lib.qsidecar import FORMAT, QSidecar, plain
 from QHOT.lib.holograms import QCGH
@@ -23,31 +26,12 @@ except ImportError:  # run from the root of the repository
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
-class FakeCamera:
-
-    '''What the description asks of a camera.'''
-
-    name = 'Fake camera'
-    modelName = 'F-1'
-    properties = {'width': None, 'exposure': None, 'gain': None}
-
-
-class FakeTree:
-
-    '''The tree of a camera: the camera, what the tree shows, and a flush.'''
-
-    camera = FakeCamera()
-    shown = {'width': 640, 'exposure': 0.01, 'gain': 3}
-
-    def __init__(self):
-        self.flushed = 0
-
-    def flush(self):
-        self.flushed += 1
-        return True
-
-    def get(self, key):
-        return self.shown.get(key)
+def cameraTree():
+    '''Return the tree of a camera with more properties than it shows.'''
+    camera = QNoiseCamera()
+    shown = [entry for entry in QCameraTree._defaultDescription(camera)
+             if entry['name'] in ('fps', 'width')]
+    return QCameraTree(camera, shown)
 
 
 class SidecarCase(RealDVRCase):
@@ -58,7 +42,8 @@ class SidecarCase(RealDVRCase):
         self.addCleanup(home.cleanup)
         with patch.object(Path, 'home', return_value=Path(home.name)):
             self.files = QSaveFile(QtWidgets.QMainWindow())
-        self.tree = FakeTree()
+        self.tree = cameraTree()
+        self.addCleanup(self.tree.stop)
         self.cgh = QCGH(shape=(48, 64), wavelength=0.633)
         self.overlay = QTrapOverlay()
         self.overlay.addTrap(QTweezer(r=(10., 20., 5.), phase=0.))
@@ -152,13 +137,14 @@ class TestWhatItSays(SidecarCase):
 
     def test_the_camera_is_described(self):
         camera = self.data['camera']
-        self.assertEqual(camera['class'], 'FakeCamera')
-        self.assertEqual(camera['name'], 'Fake camera')
-        self.assertEqual(camera['model'], 'F-1')
+        self.assertEqual(camera['class'], 'QNoiseCamera')
+        self.assertEqual(camera['name'], self.tree.camera.name)
 
     def test_the_settings_are_what_the_tree_shows(self):
+        self.assertGreater(len(self.tree.camera.properties), 2)
         self.assertEqual(self.data['camera']['settings'],
-                         {'width': 640, 'exposure': 0.01, 'gain': 3})
+                         {'fps': self.tree.get('fps'),
+                          'width': self.tree.get('width')})
 
     def test_the_calibration(self):
         cgh = self.data['cgh']
@@ -175,8 +161,13 @@ class TestWhatItSays(SidecarCase):
 class TestWhenItIsWritten(SidecarCase):
 
     def test_the_tree_is_flushed_first(self):
-        self.record()
-        self.assertEqual(self.tree.flushed, 1)
+        with patch.object(self.tree, 'flush') as flush:
+            self.record()
+        flush.assert_called_once()
+
+    def test_a_property_that_the_tree_does_not_show_gives_no_warning(self):
+        with self.assertNoLogs('QVideo', level='WARNING'):
+            self.record()
 
     def test_a_file_is_there_while_the_recording_runs(self):
         startRecording(self.dvr, self.video, 1000)

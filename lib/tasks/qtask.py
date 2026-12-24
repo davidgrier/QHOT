@@ -206,7 +206,7 @@ class QTask(QtCore.QObject):
             signal.
         '''
         if self._state in (self.State.PENDING, self.State.RUNNING):
-            logger.warning(f'{type(self).__name__} aborted: {reason}')
+            logger.info(f'{type(self).__name__} aborted: {reason}')
             self._state = self.State.FAILED
             self.failed.emit(reason)
 

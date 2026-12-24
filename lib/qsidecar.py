@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from qtpy import QtCore
+from pyqtgraph.parametertree import ParameterItem
 from QVideo import __version__ as QVIDEO_VERSION
 
 from QHOT import __version__ as QHOT_VERSION
@@ -73,7 +74,8 @@ class QSidecar(QtCore.QObject):
     ``[software]``
         The versions of QHOT and QVideo.
     ``[camera]``
-        The class, the name and the model of the camera, and its settings.
+        The class, the name and the model of the camera, and the settings
+        that the Camera tab shows.
     ``[cgh]``
         The calibration of the hologram, and the backend that computed it.
     ``[[traps]]``
@@ -204,13 +206,20 @@ class QSidecar(QtCore.QObject):
         self._running = False
 
     def _camera(self) -> dict[str, Any]:
-        '''Describe the camera: who it is, and what it is set to.'''
+        '''Describe the camera: who it is, and what it is set to.
+
+        A camera can have a thousand features, of which the tree shows the
+        few that matter: those are its settings here.
+        '''
         camera = self.tree.camera
+        shown = {item.param.name() for item in self.tree.listAllItems()
+                 if isinstance(item, ParameterItem)}
         return {'class': type(camera).__name__,
                 'name': getattr(camera, 'name', None),
                 'model': getattr(camera, 'modelName', None),
                 'settings': {key: self.tree.get(key)
-                             for key in camera.properties}}
+                             for key in camera.properties
+                             if key in shown}}
 
     def _write(self) -> None:
         '''Write the file.  A file that cannot be written is reported, and

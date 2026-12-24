@@ -492,6 +492,13 @@ class TestATaskThatFails(unittest.TestCase):
         self.assertEqual([self.failed[i][0] for i in range(len(self.failed))],
                          ['QTask failed: no such file'] * 2)
 
+    def test_stopping_and_clearing_give_no_warning(self):
+        for end in (self.manager.stop, self.manager.clear):
+            self.manager.register(QTask())
+            self.manager.register(QTask(), blocking=False)
+            with self.assertNoLogs('QHOT', level='WARNING'):
+                end()
+
     def test_stopping_and_clearing_are_not_failures(self):
         self.manager.register(QTask())
         self.manager.register(QTask(), blocking=False)

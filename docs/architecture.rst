@@ -137,26 +137,28 @@ hologram without a ``QApplication``, and ``tests/test_engine.py`` checks that
 it imports with the Qt bindings made unavailable.
 
 :class:`~QHOT.lib.holograms.optics.Optics` is the calibration as an immutable
-value.  :class:`~QHOT.lib.holograms.backends.Backend` computes holograms from a
-pattern and the optics.  The displacement is the outer product of a factor for
-each row and a factor for each column, so the fields of ``n`` plain tweezers
-add up to one matrix product.  Traps that share a structure are summed first
-and the structure applied once; structuring fields are kept by value (kind of
-trap and parameters), so a cache cannot go stale.  Nothing else is remembered
-between holograms.  Asked for a number of ``iterations``, a backend also
-adjusts the amplitudes so that each trap gets the light that it should have
+value.  :class:`~QHOT.lib.holograms.backends.Backend` computes holograms from
+a pattern and the optics.  The displacement is the outer product of a factor
+for each row and a factor for each column, so the fields of ``n`` plain
+tweezers add up to one matrix product.  Traps that share a structure are
+summed first and the structure applied once; structuring fields are kept by
+value (kind of trap and parameters), so a cache cannot go stale.  Asked for a
+number of ``iterations``, a backend also adjusts the amplitudes so that each
+trap gets the light that it should have
 (:func:`~QHOT.lib.holograms.reference.optimize`): each iteration is a
-superposition and its reverse, the overlap of every trap with the phase of
-the sum, which is a matrix product too.  There is a backend for each kind of hardware, and all
-are tested against the reference.  The result is the phase of the field in
-levels of :math:`\pi/128`, as 8-bit integers with the fraction dropped
-(:func:`~QHOT.lib.holograms.reference.quantize`).  ``NumpyBackend`` computes on the CPU and
-needs nothing else.  ``NumbaBackend`` does the parts that NumPy does in
-several passes over memory in one parallel pass each, on all the cores.
-``TorchBackend`` computes on an Apple GPU, CUDA or the CPU, quantizing on the
-device.  ``CupyBackend`` does the same on an NVIDIA GPU.  The accelerators are
-optional: ``pip install "QHOT[torch]"`` or ``"QHOT[numba]"``.  By default
-QHOT uses PyTorch if it is installed, then numba, then NumPy.
+superposition and its reverse, the overlap of every trap with the phase of the
+sum, which is a matrix product too.  The worker thread keeps the amplitudes
+that the last iteration found, and the next hologram begins with them.  There
+is a backend for each kind of hardware, and all are tested against the
+reference.  The result is the phase of the field in levels of :math:`\pi/128`,
+as 8-bit integers with the fraction dropped
+(:func:`~QHOT.lib.holograms.reference.quantize`).  ``NumpyBackend`` computes
+on the CPU and needs nothing else.  ``NumbaBackend`` does the parts that NumPy
+does in several passes over memory in one parallel pass each, on all the
+cores. ``TorchBackend`` computes on an Apple GPU, CUDA or the CPU, quantizing
+on the device.  ``CupyBackend`` does the same on an NVIDIA GPU.  The
+accelerators are optional: ``pip install "QHOT[torch]"`` or ``"QHOT[numba]"``.
+By default QHOT uses PyTorch if it is installed, then numba, then NumPy.
 
 :class:`~QHOT.lib.holograms.qcgh.QCGH` holds the calibration (assigning an
 attribute emits ``recalculate``) and runs a worker thread with a backend.
@@ -176,11 +178,12 @@ coordinate system and forwards them for trap interaction.
 
 :class:`~QHOT.lib.holograms.qcghtree.QCGHTree` is a
 ``pyqtgraph.ParameterTree`` widget that exposes every CGH calibration
-attribute as an editable spin box.  Writing to any parameter directly
-updates the corresponding ``QCGH`` attribute.  The defaults are those of
-:class:`~QHOT.lib.holograms.optics.Optics`, and what the calibration divides
-by (the wavelength, the magnification, the focal length, the pixel pitches,
-the scale) must be positive.
+attribute as an editable spin box.  Writing to any parameter directly updates
+the corresponding ``QCGH`` attribute.  The defaults are the values that the
+CGH has when the program starts, which suit the shape of the SLM and the size
+of the camera image, and what the calibration divides by (the wavelength, the
+magnification, the focal length, the pixel pitches, the scale) must be
+positive.
 
 :class:`~QHOT.lib.traps.qtrapwidget.QTrapWidget` is the Traps tab: a table
 with a row for each trap and, beneath a group, a row for each of its members.
@@ -428,7 +431,7 @@ as a standalone Python module.
 
 **Uniformity tab.**  The uniformity tab is for adjusting the illumination.
 It holds one :class:`~QVideo.widgets.quniformitywidget.QUniformityWidget`
-(``QHOTWindow.uniformity``), which is connected to the video screen and
+(``QHOT.uniformity``), which is connected to the video screen and
 nothing else: ``qhot.py`` only makes the connection, and the widget is
 QVideo's.  On every frame that the screen shows, the widget plots the mean
 intensity along :math:`x`, averaged over :math:`y`, and the mean intensity

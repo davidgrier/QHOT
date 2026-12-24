@@ -15,8 +15,8 @@ traps in real time using a live camera feed.
    colloidal spheres at different heights above the focal plane, with
    optical traps on seven of them (the markers grow with the height of the
    trap).  The Video tab beside it has the recorder, the controls of a
-   GenICam camera and the filter rack.  The frame is made up, as
-   ``devel/screenshot.py`` explains; the window is the program itself.
+   GenICam camera and the filter rack.  The video frame and the camera are
+   simulated; the window is the program itself.
 
 .. toctree::
    :maxdepth: 2

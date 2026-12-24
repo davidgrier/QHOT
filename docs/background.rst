@@ -118,7 +118,7 @@ particles as firmly.
 Real-time computation
 ---------------------
 
-Moving traps in real time requires a new hologram for every video
-frame.
+Moving traps in real time requires a new hologram for every step of the
+motion, many times a second.
 :cite:t:`bianchi2010` showed that graphics processors make this
 fast, which is the role of the PyTorch, CuPy and numba backends of QHOT.

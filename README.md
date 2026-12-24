@@ -22,10 +22,16 @@ in real time using a live camera feed.
 ## Features
 
 - Real-time hologram computation (CGH) with GPU-optional acceleration
+- Optimized holograms, in which each trap gets the light that its amplitude
+  asks for
 - Interactive trap manipulation via camera overlay, with undo and redo
 - Modular trap types: single tweezers, vortex beams, ring traps, arrays, and
   dot-matrix text patterns
 - Interactive display filter pipeline (smoothing, edge detection, RGB selection, sample-hold)
+- Task queues that add and move traps, record and take pictures, frame by
+  frame
+- Video recording, with the settings of the camera, the calibration and the
+  traps in a file beside each video
 - Live video on the phones and tablets of visitors, by scanning a QR code
 - Configuration save/restore via TOML
 - Full unit-test suite (1800+ tests)
@@ -121,18 +127,16 @@ main()
 
 ```
 QHOT/
-├── qhot.py          — Main application window
-├── QHOT.ui          — Qt Designer UI layout
-├── lib/              — Core library (SLM, CGH, trap infrastructure)
-│   ├── QSLM.py
-│   ├── QHOTScreen.py
-│   ├── QSaveFile.py
-│   ├── QDocument.py, QImageFile.py
-│   ├── holograms/    — Hologram computation
+├── qhot.py           — Main window and command line
+├── QHOT.ui           — Layout of the window (Qt Designer)
+├── lib/              — Framework: the screen, the SLM window, files
+│   ├── holograms/    — Hologram computation and calibration
 │   ├── tasks/        — The task manager and its widgets
 │   └── traps/        — Trap base classes and overlay
-├── traps/            — Concrete trap implementations
-├── tasks/            — Concrete tasks, for the queue
+├── traps/            — One module for each kind of trap
+├── tasks/            — One module for each kind of task
+├── help/             — The manual in the Help tab
+├── docs/             — The documentation on Read the Docs
 └── tests/            — Unit tests
 ```
 

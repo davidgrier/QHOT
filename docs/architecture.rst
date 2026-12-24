@@ -76,7 +76,7 @@ onto the overlay's ``QUndoStack``:
    * - Command
      - Action
    * - ``AddTrapCommand``
-     - Add a ``QTweezer`` at a given position.
+     - Add a trap, or a group such as an array.
    * - ``RemoveTrapCommand``
      - Remove a top-level trap or group.  A group keeps its members when
        it is removed, so that undo restores all of it.

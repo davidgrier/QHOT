@@ -90,7 +90,8 @@ class TestAddTrapCommand(unittest.TestCase):
     def setUp(self):
         self.overlay = make_overlay()
         self.stack = self.overlay._undoStack
-        self.stack.push(AddTrapCommand(self.overlay, 3., 7.))
+        self.stack.push(AddTrapCommand(self.overlay,
+                                       QTweezer(r=(3., 7., 0.))))
 
     def test_redo_adds_trap(self):
         self.assertEqual(len(list(self.overlay.leaves())), 1)
@@ -107,7 +108,7 @@ class TestAddTrapCommand(unittest.TestCase):
         overlay = make_overlay()
         received = []
         overlay.trapAdded.connect(received.append)
-        overlay._undoStack.push(AddTrapCommand(overlay, 1., 2.))
+        overlay._undoStack.push(AddTrapCommand(overlay, QTrap()))
         self.assertEqual(len(received), 1)
 
     def test_undo_removes_trap(self):

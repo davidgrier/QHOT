@@ -323,7 +323,7 @@ class QHOT(QtWidgets.QMainWindow):
     def _onTrapRequested(self, pos: QtCore.QPointF, trap: QTrap) -> None:
         '''Add a trap from the menu at the requested position.'''
         trap.r = (pos.x(), pos.y(), 0.)
-        self.videoScreen.overlay.addTrap(trap)
+        self.videoScreen.overlay.placeTrap(trap)
 
     @QtCore.Slot(np.ndarray)
     def _showHologram(self, hologram: np.ndarray) -> None:
@@ -498,10 +498,10 @@ def main() -> None:
     and a status of 1, not with a traceback.
     '''
     parser = build_parser()
-    # -h and a bad value end the program here, before there is a window or
-    # a thread: argparse exits by raising SystemExit, which Qt turns into an
-    # abort while the camera thread is running.
-    args, _ = parser.parse_known_args()
+    # -h and a bad flag or value end the program here, before there is a
+    # window or a thread: argparse exits by raising SystemExit, which Qt
+    # turns into an abort while the camera thread is running.
+    args = parser.parse_args()
     configure_logging(getattr(args, 'log_level', None))
     app = pg.mkQApp('QHOT')
     screen = splash()

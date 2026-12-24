@@ -77,11 +77,11 @@ class TestSave(TomlCase):
                          f'Saved queue to {self.document.filename}')
 
     def test_save_as_offers_the_toml_type(self):
-        with self.answering('getSaveFileName') as dialog:
+        with self.saving() as dialog:
             self.document.saveAs()
-        args = dialog.call_args.args
-        self.assertTrue(args[2].endswith('.toml'))
-        self.assertEqual(args[3], 'Task Queue (*.toml)')
+        _, name, types = dialog.offered
+        self.assertTrue(name.endswith('.toml'))
+        self.assertEqual(types, 'Task Queue (*.toml)')
 
     def test_an_empty_queue_is_a_file_with_no_tasks(self):
         self.content = []

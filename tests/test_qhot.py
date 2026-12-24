@@ -6,6 +6,7 @@ the SLM, which is compared here with the algorithm in ``reference``.
 '''
 import contextlib
 import importlib
+import io
 from argparse import Namespace
 import json
 import os
@@ -29,6 +30,11 @@ from QHOT.lib.holograms import QCGH
 from QHOT.lib.holograms import reference as ref
 from QHOT.lib.traps import QTrapGroup
 from QHOT.traps import QTweezer
+
+try:
+    from filefixtures import saving
+except ImportError:  # run from the root of the repository
+    from tests.filefixtures import saving
 
 qhot = importlib.import_module('QHOT.qhot')
 
@@ -682,9 +688,13 @@ class TestTheFileMenu(WindowCase):
     def trigger(self, action, dialog=None, name=None):
         '''Trigger an action, answering the file dialog with ``name``.'''
         before = set(self.files())
-        answer = (str(self.data / name), '') if name else ('', '')
-        dialog = dialog or 'getSaveFileName'
-        with patch.object(QtWidgets.QFileDialog, dialog, return_value=answer):
+        path = self.data / name if name else None
+        answering = saving(path) if dialog is None else patch.object(
+            QtWidgets.QFileDialog,
+            dialog,
+            return_value=(str(path or ''), ''),
+        )
+        with answering:
             getattr(self.window, action).trigger()
         QtTest.QTest.qWait(50)
         return sorted(set(self.files()) - before)
@@ -1163,6 +1173,20 @@ class TestTheAddTrapMenu(WindowCase):
         (trap,) = [self.overlay.groupOf(t) for t in list(self.overlay.leaves())]
         np.testing.assert_allclose(trap.r[:2], [123., 77.])
 
+    def test_every_kind_of_trap_can_be_undone_and_done_again(self):
+        stack = self.overlay.undoStack
+        for action in self.window.menuAddTrap.actions():
+            with self.subTest(kind=action.text()):
+                self.add(action.text())
+                (trap,) = self.overlay
+                before = self.overlay.toList()
+                stack.undo()
+                self.assertEqual(self.overlay.toList(), [])
+                stack.redo()
+                self.assertEqual(list(self.overlay), [trap])
+                self.assertEqual(self.overlay.toList(), before)
+                self.overlay.clearTraps()
+
 
 class TestStartingUp(unittest.TestCase):
     '''What main() and the window do when something is missing.'''
@@ -1181,8 +1205,19 @@ class TestStartingUp(unittest.TestCase):
         self.assertIn('defaults', message)
 
     parser = MagicMock(
-        return_value=MagicMock(
-            **{'parse_known_args.return_value': (Namespace(), [])}))
+        return_value=MagicMock(**{'parse_args.return_value': Namespace()}))
+
+    def test_a_flag_that_does_not_exist_ends_the_program(self):
+        # it ends before there is a window or a thread
+        errors = io.StringIO()
+        with patch.object(sys, 'argv', ['qhot', '--fake-slim']), \
+                patch.object(qhot, 'splash') as splash, \
+                contextlib.redirect_stderr(errors):
+            with self.assertRaises(SystemExit) as raised:
+                qhot.main()
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn('--fake-slim', errors.getvalue())
+        splash.assert_not_called()
 
     def test_a_failure_to_make_the_slm_stops_the_camera_thread(self):
         opener = MagicMock()

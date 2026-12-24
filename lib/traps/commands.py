@@ -35,31 +35,25 @@ _WHEEL_ID = 0x0001_C0DE  # must fit in Qt's int32 range
 
 class AddTrapCommand(QUndoCommand):
 
-    '''Undoable command to add a QTweezer at a given position.
+    '''Undoable command to add a trap, or a group such as an array.
 
     Parameters
     ----------
     overlay : QTrapOverlay
-        The overlay that owns the trap.
-    x : float
-        x-coordinate of the new trap [pixels].
-    y : float
-        y-coordinate of the new trap [pixels].
+        The overlay that will own the trap.
+    trap : QTrap
+        The trap to add, at its place.
     parent : QUndoCommand or None
         Optional parent command.
     '''
 
     def __init__(self,
                  overlay: QTrapOverlay,
-                 x: float,
-                 y: float,
+                 trap: QTrap,
                  parent: QUndoCommand | None = None) -> None:
         super().__init__('Add trap', parent)
-        # Not at the top: QHOT.traps imports this package, which imports
-        # this module.
-        from QHOT.traps.qtweezer import QTweezer
         self._overlay = overlay
-        self._trap = QTweezer(r=(x, y, 0.))
+        self._trap = trap
 
     def redo(self) -> None:
         '''Add the trap to the overlay.'''

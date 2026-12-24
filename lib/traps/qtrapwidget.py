@@ -12,6 +12,9 @@ from QHOT.lib.traps.qtrapgroup import QTrapGroup
 
 logger = logging.getLogger(__name__)
 
+#: The columns of the panel that have a heading, by property.
+COLUMNS = {'x': 'x', 'y': 'y', 'z': 'z', 'amplitude': 'A', 'phase': 'ϕ'}
+
 
 class QTrapPropertyEdit(QtWidgets.QLineEdit):
 
@@ -166,25 +169,50 @@ class QTrapPropertyWidget(QtWidgets.QWidget):
         self._setupUi(trap, indent=indent)
 
     def _setupUi(self, trap: QTrap, indent: int = 0) -> None:
-        '''Build the row of editors from registered properties.'''
-        layout = QtWidgets.QHBoxLayout()
+        '''Build the row of editors from registered properties.
+
+        The properties that a trap has of its own follow the columns.  A
+        group has no amplitude and no phase, so its own would be under the
+        headings of those: they are beneath, under their names.
+        '''
+        layout = QtWidgets.QVBoxLayout()
         layout.setSpacing(0)
         layout.setContentsMargins(indent, 0, 0, 0)
-        layout.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
-        self.wid: dict[str, QTrapPropertyEdit] = {}
-        for name in trap.properties:
-            value = getattr(trap, name)
-            decimals = trap.properties[name]['decimals']
-            wid = QTrapPropertyEdit(name, value, decimals=decimals)
-            wid.propertyChanged.connect(self._announce)
-            wid.setStatusTip(trap.__class__.__name__ + ': ' + name)
-            if trap.properties[name]['tooltip']:
-                wid.setToolTip(name)
-            self.wid[name] = wid
-            layout.addWidget(wid)
+        self.wid: dict[str, QTrapPropertyEdit] = {
+            name: self._editor(trap, name) for name in trap.properties}
+        own = [name for name in self.wid if name not in COLUMNS]
+        beneath = own if not COLUMNS.keys() <= self.wid.keys() else []
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(0)
+        row.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
+        for name, wid in self.wid.items():
+            if name not in beneath:
+                row.addWidget(wid)
+        layout.addLayout(row)
+        if beneath:
+            grid = QtWidgets.QGridLayout()
+            grid.setSpacing(0)
+            grid.setColumnStretch(len(beneath), 1)
+            center = QtCore.Qt.AlignmentFlag.AlignCenter    # any width
+            for column, name in enumerate(beneath):
+                grid.addWidget(QtWidgets.QLabel(name), 0, column, center)
+                grid.addWidget(self.wid[name], 1, column, center)
+            layout.addLayout(grid)
         self._updateSlot = functools.partial(self.updateValues, trap)
         trap.changed.connect(self._updateSlot)
         self.setLayout(layout)
+
+    def _editor(self, trap: QTrap, name: str) -> QTrapPropertyEdit:
+        '''Return the editor of a property.'''
+        spec = trap.properties[name]
+        wid = QTrapPropertyEdit(name,
+                                getattr(trap, name),
+                                decimals=spec['decimals'])
+        wid.propertyChanged.connect(self._announce)
+        wid.setStatusTip(trap.__class__.__name__ + ': ' + name)
+        if spec['tooltip']:
+            wid.setToolTip(name)
+        return wid
 
     @QtCore.Slot(str, float)
     def _announce(self, name: str, value: float) -> None:
@@ -259,7 +287,7 @@ class QTrapWidget(QtWidgets.QFrame):
         layout.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
         layout.setSpacing(0)
         layout.setContentsMargins(0, 0, 0, 0)
-        for name in 'x y z A ϕ'.split():
+        for name in COLUMNS.values():
             label = QtWidgets.QLabel(name)
             label.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
             label.setFixedWidth(QTrapPropertyEdit.fieldWidth())

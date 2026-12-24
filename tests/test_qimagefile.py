@@ -83,20 +83,20 @@ class TestSaveAs(ImageCase):
 
     def test_it_writes_the_file_that_was_chosen(self):
         path = self.data / 'chosen.png'
-        with self.answering('getSaveFileName', path):
+        with self.saving(path):
             self.file.saveAs()
         np.testing.assert_array_equal(self.pixels(path), self.image)
         self.assertEqual(self.message(), f'Saved hologram as {path}')
 
     def test_a_name_with_no_extension_is_a_png(self):
-        with self.answering('getSaveFileName', self.data / 'chosen'):
+        with self.saving(self.data / 'chosen'):
             self.file.saveAs()
         np.testing.assert_array_equal(
             self.pixels(self.data / 'chosen.png'), self.image)
 
     def test_a_lossy_format_is_reported_and_nothing_is_written(self):
         path = self.data / 'chosen.jpg'
-        with self.answering('getSaveFileName', path):
+        with self.saving(path):
             with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
                 self.file.saveAs()
         self.assertFalse(path.exists())
@@ -104,30 +104,30 @@ class TestSaveAs(ImageCase):
 
     def test_a_tiff_keeps_every_pixel(self):
         path = self.data / 'chosen.tiff'
-        with self.answering('getSaveFileName', path):
+        with self.saving(path):
             self.file.saveAs()
         np.testing.assert_array_equal(self.pixels(path), self.image)
 
     def test_a_canceled_dialog_writes_nothing(self):
-        with self.answering('getSaveFileName'):
+        with self.saving():
             self.file.saveAs()
         self.assertEqual(self.written(), [])
         self.assertEqual(self.message(), 'Save hologram canceled')
 
     def test_the_dialog_suggests_a_name_and_offers_the_image_types(self):
-        with self.answering('getSaveFileName') as dialog:
+        with self.saving() as dialog:
             self.file.saveAs()
-        args = dialog.call_args.args
-        self.assertIs(args[0], self.window)
-        self.assertIn('holo_', args[2])
-        self.assertTrue(args[2].endswith('.png'))
+        parent, name, types = dialog.offered
+        self.assertIs(parent, self.window)
+        self.assertIn('holo_', name)
+        self.assertTrue(name.endswith('.png'))
         for kind in ('png', 'tif'):
-            self.assertIn(kind, args[3])
-        self.assertNotIn('jpg', args[3])
+            self.assertIn(kind, types)
+        self.assertNotIn('jpg', types)
 
     def test_a_file_that_cannot_be_written_is_reported(self):
         path = self.home / 'no' / 'such' / 'x.png'
-        with self.answering('getSaveFileName', path):
+        with self.saving(path):
             with self.assertLogs('QHOT.lib.qfileaction', level='ERROR'):
                 self.file.saveAs()
         self.assertTrue(self.message().startswith('Could not save hologram'))

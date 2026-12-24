@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import cast
 
 from qtpy import QtCore, QtWidgets
@@ -57,14 +58,25 @@ class QFileAction(QtCore.QObject):
         self.files = files
 
     def chooseToSave(self, default: str) -> str:
-        '''Ask for the file to write; return its path, or ``''``.'''
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        '''Ask for the file to write; return its path, or ``''``.
+
+        A name with no extension is given that of ``default``.  The dialog
+        does it, and not the caller, because it asks before it returns the
+        name of a file that exists.
+        '''
+        folder, name = Path(default).parent, Path(default).name
+        dialog = QtWidgets.QFileDialog(
             cast(QtWidgets.QWidget, self.parent()),
             f'Save {self.name.capitalize()} As',
-            default,
+            str(folder),
             self.types,
         )
-        return path
+        dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
+        dialog.setDefaultSuffix(Path(default).suffix)
+        dialog.selectFile(name)
+        accepted = dialog.exec()
+        dialog.deleteLater()
+        return dialog.selectedFiles()[0] if accepted else ''
 
     def chooseToOpen(self) -> str:
         '''Ask for the file to read; return its path, or ``''``.'''

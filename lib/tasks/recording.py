@@ -11,6 +11,8 @@ queue, and the reason appears in the status bar.
 '''
 from __future__ import annotations
 
+import os
+
 from QVideo.dvr import QDVRWidget
 
 __all__ = ['startRecording']
@@ -30,6 +32,7 @@ def startRecording(dvr: QDVRWidget,
     filename : str
         The file to write.  If empty, the file name that the DVR widget
         shows is used; otherwise the widget shows *filename* from now on.
+        It may begin with ``~``, the home directory.
     nframes : int
         The number of frames to record.
     nskip : int
@@ -50,7 +53,7 @@ def startRecording(dvr: QDVRWidget,
     '''
     if dvr.isPlaying():
         raise RuntimeError('cannot record while a video is playing')
-    path = filename or dvr.filename
+    path = os.path.expanduser(filename or dvr.filename)
     # The recorder says that it records the moment that it starts, and
     # whoever hears it (the file that describes the video) reads the name
     # from the widget, which does not take a new one once it records.

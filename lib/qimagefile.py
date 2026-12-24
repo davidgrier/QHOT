@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 
 import numpy.typing as npt
 from qtpy import QtCore, QtWidgets
@@ -71,8 +70,7 @@ class QImageFile(QFileAction):
         if not path:
             self.status.emit(f'Save {self.name} canceled')
             return
-        path = Path(path)
-        self._write(str(path if path.suffix else path.with_suffix('.png')))
+        self._write(path)
 
     def _write(self, path: str | None) -> None:
         try:                # the exporter reports a plain Exception

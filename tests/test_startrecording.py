@@ -1,4 +1,5 @@
 '''Unit tests for StartRecording.'''
+import os
 import unittest
 from unittest.mock import MagicMock
 
@@ -93,6 +94,12 @@ class TestStartRecordingExecution(unittest.TestCase):
         run(attached(StartRecording(), dvr=self.dvr))
         self.assertEqual(self.dvr.recorder.start.call_args.args[0],
                          'widget.mkv')
+
+    def test_a_name_may_begin_with_the_home_directory(self):
+        run(attached(StartRecording(filename='~/clip.mkv'), dvr=self.dvr))
+        path = os.path.join(os.path.expanduser('~'), 'clip.mkv')
+        self.assertEqual(self.dvr.recorder.start.call_args.args[0], path)
+        self.assertEqual(self.dvr.filename, path)
 
     def test_widget_shows_the_file_being_recorded(self):
         run(attached(StartRecording(filename='clip.mkv'), dvr=self.dvr))

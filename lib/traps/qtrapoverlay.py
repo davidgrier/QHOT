@@ -272,6 +272,16 @@ class QTrapOverlay(ScatterPlotItem):
         for trap in items:
             self.trapAdded.emit(trap)
 
+    def placeTrap(self, trap: QTrap) -> None:
+        '''Add a trap as the user does, so that it can be undone.
+
+        Parameters
+        ----------
+        trap : QTrap
+            The trap, or a group such as an array, at its place.
+        '''
+        self._undoStack.push(AddTrapCommand(self, trap))
+
     def addTweezer(self, x: float, y: float) -> None:
         '''Add a tweezer at a position, so that the user can undo it.
 
@@ -280,7 +290,9 @@ class QTrapOverlay(ScatterPlotItem):
         x, y : float
             Where to put it, in the coordinates of the overlay.
         '''
-        self._undoStack.push(AddTrapCommand(self, x, y))
+        # Not at the top: QHOT.traps imports this package.
+        from QHOT.traps.qtweezer import QTweezer
+        self.placeTrap(QTweezer(r=(x, y, 0.)))
 
     def _removeTrap(self, group: QTrap) -> None:
         '''Remove a top-level trap or group from the overlay (internal).

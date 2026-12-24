@@ -3,13 +3,36 @@ import contextlib
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from qtpy import QtWidgets
 
 from QHOT.lib.qsavefile import QSaveFile
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+
+@contextlib.contextmanager
+def saving(path=None):
+    '''Type ``path`` in the dialog that asks for the file to write, and accept
+    it, or cancel the dialog.
+
+    The dialog is Qt's own, which is only not shown, and what it offered is in
+    the ``offered`` of the object that this yields.
+    '''
+    seen = MagicMock(offered=None)
+
+    def answer(dialog):
+        seen.offered = (dialog.parent(),
+                        dialog.selectedFiles()[0],
+                        ';;'.join(dialog.nameFilters()))
+        if path:
+            name = dialog.findChild(QtWidgets.QLineEdit, 'fileNameEdit')
+            name.setText(str(path))
+        return bool(path)
+
+    with patch.object(QtWidgets.QFileDialog, 'exec', answer):
+        yield seen
 
 
 class FileCase(unittest.TestCase):
@@ -42,3 +65,7 @@ class FileCase(unittest.TestCase):
             return_value=answer,
         ) as mock:
             yield mock
+
+    def saving(self, path=None):
+        '''Answer the dialog of Save As with ``path``, or cancel it.'''
+        return saving(path)

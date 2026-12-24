@@ -74,7 +74,8 @@ class Optics:
     magnification : float
         Magnification of the objective lens.
     focallength : float
-        Focal length of the tube lens [um].
+        Focal length of the objective lens [um].  Only the product of
+        this and ``scale`` matters to a hologram.
     camerapitch : float
         Camera pixel pitch [um/pixel].
     slmpitch : float

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from qtpy import QtGui, QtTest
+from qtpy import QtCore, QtGui, QtTest, QtWidgets
 
 from QHOT.lib.qdocument import QDocument
 from QHOT.lib.qjsondocument import QJsonDocument
@@ -13,6 +13,8 @@ try:
     from filefixtures import FileCase
 except ImportError:  # run from the root of the repository
     from tests.filefixtures import FileCase
+
+app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
 class DocumentCase(FileCase):
@@ -104,7 +106,7 @@ class TestSaveAs(DocumentCase):
 
     def test_it_writes_the_file_that_was_chosen(self):
         path = self.data / 'mine.json'
-        with self.answering('getSaveFileName', path):
+        with self.saving(path):
             self.document.saveAs()
         self.assertEqual(json.loads(path.read_text()), self.content)
         self.assertEqual(self.document.filename, str(path))
@@ -112,7 +114,7 @@ class TestSaveAs(DocumentCase):
 
     def test_save_then_goes_to_that_file(self):
         path = self.data / 'mine.json'
-        with self.answering('getSaveFileName', path):
+        with self.saving(path):
             self.document.saveAs()
         self.content = ['changed']
         self.document.save()
@@ -120,19 +122,51 @@ class TestSaveAs(DocumentCase):
         self.assertEqual(json.loads(path.read_text()), ['changed'])
 
     def test_a_canceled_dialog_writes_nothing(self):
-        with self.answering('getSaveFileName'):
+        with self.saving():
             self.document.saveAs()
         self.assertEqual(self.written(), [])
         self.assertIsNone(self.document.filename)
         self.assertEqual(self.message(), 'Save traps canceled')
 
     def test_the_dialog_suggests_a_timestamped_name_and_the_type(self):
-        with self.answering('getSaveFileName') as dialog:
+        with self.saving() as dialog:
             self.document.saveAs()
-        args = dialog.call_args.args
-        self.assertIs(args[0], self.window)
-        self.assertIn('traps_', args[2])
-        self.assertEqual(args[3], 'Trap Configuration (*.json)')
+        parent, name, types = dialog.offered
+        self.assertIs(parent, self.window)
+        self.assertEqual(Path(name).parent, self.data)
+        self.assertIn('traps_', name)
+        self.assertEqual(types, 'Trap Configuration (*.json)')
+
+    def test_a_name_with_no_extension_is_given_one(self):
+        with self.saving(self.data / 'mine'):
+            self.document.saveAs()
+        self.assertEqual(self.written(), [self.data / 'mine.json'])
+        self.assertEqual(self.document.filename, str(self.data / 'mine.json'))
+
+    def test_the_dialog_asks_before_the_name_it_completes_is_replaced(self):
+        path = self.data / 'mine.json'
+        path.write_text('precious')
+        asked = []
+
+        def refuse():
+            box = app.activeModalWidget()
+            if isinstance(box, QtWidgets.QMessageBox):
+                asked.append(box.text())
+                box.reject()
+                app.activeModalWidget().reject()
+
+        def answer():
+            dialog = app.activeModalWidget()
+            dialog.findChild(QtWidgets.QLineEdit).setText('mine')
+            QtCore.QTimer.singleShot(200, refuse)
+            box = dialog.findChild(QtWidgets.QDialogButtonBox)
+            box.button(box.StandardButton.Save).click()
+
+        QtCore.QTimer.singleShot(100, answer)
+        self.document.saveAs()
+        self.assertEqual(len(asked), 1)
+        self.assertIn('mine.json', asked[0])
+        self.assertEqual(path.read_text(), 'precious')
 
 
 class TestOpen(DocumentCase):

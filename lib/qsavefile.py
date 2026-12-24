@@ -39,7 +39,7 @@ class QSaveFile(QtCore.QObject):
 
     Automatically creates a timestamped data directory (``~/data``) and
     a hidden configuration directory (``~/.{parent_classname}``) on
-    construction.
+    construction.  A file name may begin with ``~``, the home directory.
 
     Parameters
     ----------
@@ -160,7 +160,8 @@ class QSaveFile(QtCore.QObject):
         OSError
             If the file cannot be written.
         '''
-        filename = filename or self.filename(prefix=prefix, suffix='.png')
+        filename = os.path.expanduser(
+            filename or self.filename(prefix=prefix, suffix='.png'))
         if Path(filename).suffix.lower() not in self.IMAGE_SUFFIXES:
             raise ValueError(
                 f'an image is saved as PNG or TIFF, which keep every '
@@ -225,7 +226,8 @@ class QSaveFile(QtCore.QObject):
             If the data cannot be written as JSON; a file that is there is
             left as it was.
         '''
-        filename = filename or self.filename(prefix=prefix, suffix='.json')
+        filename = os.path.expanduser(
+            filename or self.filename(prefix=prefix, suffix='.json'))
         self._write(filename, json.dumps(data, indent=2))
         return filename
 
@@ -250,7 +252,7 @@ class QSaveFile(QtCore.QObject):
         ValueError
             If the file is not JSON.
         '''
-        with open(filename, encoding='utf-8') as f:
+        with open(os.path.expanduser(filename), encoding='utf-8') as f:
             return json.load(f)
 
     def writeToml(self,
@@ -284,7 +286,8 @@ class QSaveFile(QtCore.QObject):
         OSError
             If the file cannot be written.
         '''
-        filename = filename or self.filename(prefix=prefix, suffix='.toml')
+        filename = os.path.expanduser(
+            filename or self.filename(prefix=prefix, suffix='.toml'))
         doc = tomlkit.document()
         for line in header.splitlines():
             doc.add(tomlkit.comment(line))
@@ -316,7 +319,7 @@ class QSaveFile(QtCore.QObject):
         ValueError
             If the file is not TOML; the message says where.
         '''
-        with open(filename, 'rb') as f:
+        with open(os.path.expanduser(filename), 'rb') as f:
             return tomllib.load(f)
 
     def toToml(self, qobj: Configurable) -> str:

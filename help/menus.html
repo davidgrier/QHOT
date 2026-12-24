@@ -25,8 +25,7 @@
       with the pixels that the camera sent (whatever the size of the
       window; a camera of more than 8 bits gives a 16-bit file), and <b>Save Hologram</b> saves the
       hologram on the SLM, each as a picture (PNG or TIFF, which keep
-      every pixel).  The <b>As</b> items ask for a file name; one that
-      has no extension is a PNG.</td></tr>
+      every pixel).  The <b>As</b> items ask for a file name.</td></tr>
   <tr><td><b>Share Video</b></td><td></td>
     <td>Show the video on <a href="sharehowto.html">phones and
       tablets</a>.</td></tr>
@@ -37,8 +36,10 @@
       quits and starts.</td></tr>
 </table>
 <p>Traps are saved in a file of type JSON, and a queue in a text file of
-  type TOML.  A file that is saved without a name from you gets the time
-  in its name, and goes to the <tt>data</tt> folder in your home folder,
+  type TOML.  If you type a name with no extension, QHOT adds the right
+  one (PNG for a picture).  A file that is saved without a name from you
+  gets the time in its name, and goes to the <tt>data</tt> folder in your
+  home folder,
   where a new file never replaces an old one.  If a file cannot be
   saved, QHOT says so and the file that was there is left as it
   was.</p>

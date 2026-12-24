@@ -483,5 +483,31 @@ class TestFromJson(_Base):
             self.save.readJson(str(path))
 
 
+class TestTheHomeDirectory(_Base):
+
+    '''A name that a person writes in a queue may begin with ``~``.'''
+
+    def setUp(self):
+        super().setUp()
+        home = str(self.home)
+        home = patch.dict(os.environ, HOME=home, USERPROFILE=home)
+        home.start()
+        self.addCleanup(home.stop)
+
+    def test_json(self):
+        path = self.save.writeJson([1], '~/x.json')
+        self.assertEqual(path, str(self.home / 'x.json'))
+        self.assertEqual(self.save.readJson('~/x.json'), [1])
+
+    def test_toml(self):
+        path = self.save.writeToml({'a': 1}, '~/x.toml')
+        self.assertEqual(path, str(self.home / 'x.toml'))
+        self.assertEqual(self.save.readToml('~/x.toml'), {'a': 1})
+
+    def test_an_image(self):
+        self.save.image(np.zeros((4, 4), dtype=np.uint8), '~/x.png')
+        self.assertTrue((self.home / 'x.png').exists())
+
+
 if __name__ == '__main__':
     unittest.main()

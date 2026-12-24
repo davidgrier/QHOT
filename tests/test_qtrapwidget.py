@@ -5,6 +5,8 @@ from QHOT.lib.traps.qtrap import QTrap
 from QHOT.lib.traps.qtrapgroup import QTrapGroup
 from QHOT.lib.traps.qtrapwidget import (
     QTrapPropertyEdit, QTrapPropertyWidget, QTrapWidget)
+from QHOT.traps.qtraparray import QTrapArray
+from QHOT.traps.qvortex import QVortex
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
@@ -435,6 +437,47 @@ class TestNumbersOfTheLocale(unittest.TestCase):
 
     def test_a_comma_between_the_thousands_is_not_taken(self):
         self.assertEqual(self.typed('1,234', 'en_US'), (1234., '1234.00'))
+
+
+class TestTheColumns(unittest.TestCase):
+
+    '''A number is under the heading of its own column, or under none.'''
+
+    def setUp(self):
+        self.widget = QTrapWidget()
+        self.widget.resize(310, 300)        # as wide as the tab is
+
+    def places(self, trap):
+        '''Return where each number of a trap is in its row.'''
+        self.widget.registerTrap(trap)
+        self.widget.show()
+        app.processEvents()
+        row = self.widget._trapWidgets[trap]
+        return {name: wid.pos() for name, wid in row.wid.items()}
+
+    def test_what_an_array_has_of_its_own_is_beneath_under_its_name(self):
+        array = QTrapArray(shape=(2, 2))
+        columns, numbers = self.places(QTrap()), self.places(array)
+        for name in 'xyz':
+            self.assertEqual(numbers[name], columns[name])
+        row = self.widget._trapWidgets[array]
+        names = {label.text(): label
+                 for label in row.findChildren(QtWidgets.QLabel)}
+        self.assertEqual(list(names), ['nx', 'ny', 'separation', 'fuzz'])
+        for name, label in names.items():
+            number = row.wid[name]
+            self.assertGreaterEqual(label.width(), label.sizeHint().width())
+            self.assertAlmostEqual(number.geometry().center().x(),
+                                   label.geometry().center().x(),
+                                   delta=1)
+            self.assertEqual(number.y(), label.geometry().bottom() + 1)
+            self.assertGreater(number.y(), numbers['x'].y())
+            self.assertFalse(number.visibleRegion().isEmpty())
+
+    def test_what_a_vortex_has_of_its_own_follows_the_columns(self):
+        numbers = self.places(QVortex())
+        self.assertEqual(numbers['ell'].y(), numbers['phase'].y())
+        self.assertGreater(numbers['ell'].x(), numbers['phase'].x())
 
 
 if __name__ == '__main__':

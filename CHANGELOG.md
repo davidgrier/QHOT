@@ -38,6 +38,14 @@
   (decimal commas are read where they are used), when a rotation is undone or
   redone after an array was reshaped, or when the window of the SLM changes
   size, which the status bar reports.
+- **Adding a trap from the menu can be undone**, as the manual says.
+- **In the Traps tab, the numbers of an array are under their own names**, and
+  not under the headings A and ϕ.
+- **A command-line flag that does not exist is an error**, and not ignored.
+- **Save As adds the extension** to a name that has none, and the file names of
+  tasks can begin with `~`.
+- **The manual says what `focallength` is**: the focal length of the objective,
+  not of the tube lens.  Holograms are as before.
 - **`QHOT[pyqt5]` no longer installs PyQt5 5.15.12**, which crashes when the
   program starts.
 

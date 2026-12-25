@@ -58,6 +58,15 @@ Zenodo webhook that mints a DOI), and `Update CITATION.cff` commits the new
 version back to `main`.  Do not run `gh release create`: it conflicts with the
 workflow.  Pull `main` afterward to get the citation commit.
 
+**Clean up the `qh` environment** (`~/python/venvs/qh`) after refreshing the
+editable install of QHOT or of QVideo for a new version: pip leaves the files
+of the old versions in `site-packages`.  Delete by hand `qhot-*.dist-info`,
+`__editable__.qhot-*.pth` and `__editable___qhot_*_finder.py`, and the same
+three for `qvideo`, and keep those of the current versions.  The `.pth` and
+`_finder.py` files run whenever Python starts, and can make a module that was
+moved or deleted seem to exist.  Refresh the install after changing the
+dependencies too.
+
 The requirement on QVideo (`QVideo[dvr,stream]>=`) in `pyproject.toml` and in the
 README names the oldest release that has what QHOT uses: raise it only after
 that release of QVideo is on PyPI.

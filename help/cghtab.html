@@ -75,6 +75,23 @@
   <dd>Rotation of the camera relative to the SLM [degrees]</dd>
 </dl>
 
+<h3>Optimization</h3>
+<dl>
+  <dt>iterations</dt>
+  <dd>How many times QHOT improves a hologram after the traps or the
+    calibration change, so that each trap gets the light that its amplitude
+    asks for.  At 0 it does not, and some traps are brighter than others:
+    a little in an irregular pattern, a lot in a regular array.  1 to 3 are
+    enough for most patterns, and 10 to 30 for a large array.  The traps
+    follow the mouse at any setting, because QHOT makes one improvement at a
+    time.  It is not part of the calibration, but is saved with it.
+    <p>The <a href="trapstab.html">Traps tab</a> shows the phases that the
+    traps have in the hologram, and they change as it improves.  The phases
+    that you give the traps, which are saved with them, are where it begins.
+    The amplitudes are never changed: they say how much light each trap
+    should have.</p></dd>
+</dl>
+
 <h3>Aberrations</h3>
 <p>An objective lens, a cover slip or a lens that is not quite straight
   blurs the traps, and a blurred trap is weak.  QHOT can change the
@@ -120,23 +137,6 @@
   <i>exactlens</i> and <i>dspherical</i> take a little for each different
   <i>z</i>.  With the aberrations that depend on the position, each trap has a
   correction of its own, and dragging a large group is slow.</p>
-
-<h3>Optimization</h3>
-<dl>
-  <dt>iterations</dt>
-  <dd>How many times QHOT improves a hologram after the traps or the
-    calibration change, so that each trap gets the light that its amplitude
-    asks for.  At 0 it does not, and some traps are brighter than others:
-    a little in an irregular pattern, a lot in a regular array.  1 to 3 are
-    enough for most patterns, and 10 to 30 for a large array.  The traps
-    follow the mouse at any setting, because QHOT makes one improvement at a
-    time.  It is not part of the calibration, but is saved with it.
-    <p>The <a href="trapstab.html">Traps tab</a> shows the phases that the
-    traps have in the hologram, and they change as it improves.  The phases
-    that you give the traps, which are saved with them, are where it begins.
-    The amplitudes are never changed: they say how much light each trap
-    should have.</p></dd>
-</dl>
 <hr>
 </body>
 </html>

@@ -20,7 +20,7 @@ class QCGHTree(ParameterTree):
     '''Parameter tree widget for editing CGH calibration settings.
 
     Displays all CGH calibration parameters grouped by subsystem
-    (instrument, SLM, camera, aberrations, optimization) and synchronizes
+    (instrument, SLM, camera, optimization, aberrations) and synchronizes
     changes bidirectionally with a connected ``CGH`` instance.
 
     Parameters
@@ -92,6 +92,12 @@ class QCGHTree(ParameterTree):
             number('yc', suffix='pixels'),
             number('zc', suffix='pixels'),
             number('thetac', suffix='°')])
+        optimization = dict(name='optimization', type='group', children=[
+            dict(name='iterations',
+                 type='int',
+                 value=0,
+                 default=0,
+                 limits=(0, 100))])
         # A step is about a tenth of a wave at the edge of the pupil and of
         # the field.  The coefficients differ so much because positions are
         # measured in wavelengths.
@@ -106,16 +112,10 @@ class QCGHTree(ParameterTree):
             number('distortion', decimals=4, step=1e-5, suffix='λ'),
             number('xa', suffix='pixels'),
             number('ya', suffix='pixels')])
-        optimization = dict(name='optimization', type='group', children=[
-            dict(name='iterations',
-                 type='int',
-                 value=0,
-                 default=0,
-                 limits=(0, 100))])
         return Parameter.create(
             name='params',
             type='group',
-            children=[instrument, slm, camera, aberrations, optimization],
+            children=[instrument, slm, camera, optimization, aberrations],
         )
 
     def _getParameters(self, parameter: Parameter) -> dict[str, Parameter]:

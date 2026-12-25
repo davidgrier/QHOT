@@ -617,7 +617,8 @@ class TestSavedAsItIs(unittest.TestCase):
         np.testing.assert_allclose(positions(loaded), positions(self.array))
 
     def test_a_loaded_array_can_be_reshaped(self):
-        (loaded,) = self.assertComesBack()
+        overlay = self.assertComesBack()    # kept: it owns the array
+        (loaded,) = overlay
         loaded.nx = 5
         self.assertEqual(len(loaded), 10)
 

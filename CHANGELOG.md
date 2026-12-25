@@ -5,6 +5,12 @@
 ### Added
 
 - `python -m QHOT` starts the application, as `qhot` does.
+- **Correction of aberrations**, in the CGH tab.  `correct` makes up for
+  spherical aberration, coma, astigmatism, field curvature and distortion, each
+  with a coefficient, by the operators of Gronert et al.  `exactlens` moves
+  traps along z with the exact phase of a lens, which keeps traps far from the
+  focal plane sharp.  Both are off by default, and holograms are then exactly
+  what they were.
 
 ### Changed
 

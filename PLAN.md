@@ -98,8 +98,8 @@ frame-coupled compute and the thread-safety model, and both are done.
 
 4. Trap types as plugins on `QTrap.__init_subclass__`: Bessel, line, trefoil,
    custom, tilted ring.
-5. CGH background field (also the natural home for Zernike aberration
-   correction).
+5. CGH background field, for the flatness of the SLM.  The aberrations of the
+   optics are corrected for each trap (`lib/holograms/aberrations.py`).
 6. Port high-value tasks: Circle, Lattice, Overlap, SwitchPlaces, Assemble,
    Sedimentation.
 7. Histogram tab using QVideo's `QVideo.widgets.QHistogramWidget`.

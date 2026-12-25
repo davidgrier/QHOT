@@ -152,6 +152,15 @@ value (kind of trap and parameters), so a cache cannot go stale.  The result is
 the phase of the field in levels of :math:`\pi/128`, as 8-bit integers with the
 fraction dropped (:func:`~QHOT.lib.holograms.reference.quantize`).
 
+**Aberrations.**  A trap that needs it has one more factor, a phase that
+corrects the aberrations of the optical train.
+:mod:`QHOT.lib.holograms.aberrations` makes it for all the backends, in NumPy
+or on the GPU. :meth:`~QHOT.lib.holograms.optics.Optics.place` says what the
+correction of a trap depends on, with zeros for what does not matter, so that
+traps share a correction if they can; it is ``None``, and nothing is computed,
+while the switches in the calibration are off.  A corrected structure is kept
+only while a trap needs it.
+
 **Optimization.**  Asked for a number of ``iterations``, a backend also adjusts
 the amplitudes so that each trap gets the light that it should have
 (:func:`~QHOT.lib.holograms.reference.optimize`).  Each iteration is a

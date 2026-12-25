@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from QHOT.lib.hottypes import Hologram
-from QHOT.lib.holograms.optics import Optics
+from QHOT.lib.holograms.aberrations import phase as aberration
+from QHOT.lib.holograms.optics import Optics, Place
 
 from ._base import Backend
 
@@ -83,6 +84,15 @@ class CupyBackend(Backend):
             x2=cp.asarray(optics.x**2, dtype=f32),
             y2=cp.asarray(optics.y**2, dtype=f32),
         )
+
+    def correction(self, optics: Optics, place: Place):
+        '''Return the correction of a trap, made on the device.'''
+        phase = aberration(optics,
+                           place,
+                           cp.asarray(optics.px[np.newaxis, :], cp.float32),
+                           cp.asarray(optics.py[:, np.newaxis], cp.float32),
+                           xp=cp)
+        return cp.exp(1j * phase).astype(cp.complex64)
 
     def zeros(self, c: SimpleNamespace):
         '''Return an empty ``complex64`` field on the device.'''

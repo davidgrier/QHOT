@@ -20,8 +20,8 @@ class QCGHTree(ParameterTree):
     '''Parameter tree widget for editing CGH calibration settings.
 
     Displays all CGH calibration parameters grouped by subsystem
-    (instrument, SLM, camera, optimization) and synchronizes changes
-    bidirectionally with a connected ``CGH`` instance.
+    (instrument, SLM, camera, aberrations, optimization) and synchronizes
+    changes bidirectionally with a connected ``CGH`` instance.
 
     Parameters
     ----------
@@ -65,6 +65,12 @@ class QCGHTree(ParameterTree):
         return {'name': name, 'type': 'float', 'value': value,
                 'default': value, **options}
 
+    @staticmethod
+    def _switch(name: str) -> dict:
+        '''Describe a switch whose default is that of ``Optics``.'''
+        value = getattr(Optics(), name)
+        return dict(name=name, type='bool', value=value, default=value)
+
     def _description(self) -> Parameter:
         '''Return the parameter tree description for all CGH settings.'''
         number = self._float
@@ -86,6 +92,20 @@ class QCGHTree(ParameterTree):
             number('yc', suffix='pixels'),
             number('zc', suffix='pixels'),
             number('thetac', suffix='°')])
+        # A step is about a tenth of a wave at the edge of the pupil and of
+        # the field.  The coefficients differ so much because positions are
+        # measured in wavelengths.
+        aberrations = dict(name='aberrations', type='group', children=[
+            self._switch('exactlens'),
+            self._switch('correct'),
+            number('spherical', decimals=4, step=0.01, suffix='λ'),
+            number('dspherical', decimals=4, step=0.001, suffix='λ/μm'),
+            number('coma', decimals=4, step=1e-3, suffix='λ'),
+            number('astigmatism', decimals=4, step=1e-4, suffix='λ'),
+            number('fieldcurvature', decimals=4, step=1e-4, suffix='λ'),
+            number('distortion', decimals=4, step=1e-5, suffix='λ'),
+            number('xa', suffix='pixels'),
+            number('ya', suffix='pixels')])
         optimization = dict(name='optimization', type='group', children=[
             dict(name='iterations',
                  type='int',
@@ -95,7 +115,7 @@ class QCGHTree(ParameterTree):
         return Parameter.create(
             name='params',
             type='group',
-            children=[instrument, slm, camera, optimization],
+            children=[instrument, slm, camera, aberrations, optimization],
         )
 
     def _getParameters(self, parameter: Parameter) -> dict[str, Parameter]:

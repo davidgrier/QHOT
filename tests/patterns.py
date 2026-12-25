@@ -25,6 +25,23 @@ CALIBRATIONS = {
         xc=28.,
         yc=26.,
     ),
+    'exact lens': dict(exactlens=True, scale=20.),
+    'spherical': dict(correct=True, spherical=0.05, scale=20.),
+    'aberrated': dict(
+        correct=True,
+        exactlens=True,
+        spherical=0.05,
+        dspherical=0.02,
+        coma=0.02,
+        astigmatism=0.01,
+        fieldcurvature=-0.01,
+        distortion=0.003,
+        xa=5.,
+        ya=-3.,
+        thetac=10.,
+        zc=1.,
+        scale=20.,
+    ),
 }
 
 

@@ -8,7 +8,8 @@ import numpy as np
 import numpy.typing as npt
 
 from QHOT.lib.hottypes import Hologram
-from QHOT.lib.holograms.optics import Optics
+from QHOT.lib.holograms.aberrations import phase as aberration
+from QHOT.lib.holograms.optics import Optics, Place
 
 from ._base import Backend
 
@@ -88,6 +89,15 @@ class TorchBackend(Backend):
             x2=self._tensor(optics.x**2),
             y2=self._tensor(optics.y**2),
         )
+
+    def correction(self, optics: Optics, place: Place) -> torch.Tensor:
+        '''Return the correction of a trap, made on the device.'''
+        phase = aberration(optics,
+                           place,
+                           self._tensor(optics.px[np.newaxis, :]),
+                           self._tensor(optics.py[:, np.newaxis]),
+                           xp=torch)
+        return torch.complex(torch.cos(phase), torch.sin(phase))
 
     def zeros(self, c: SimpleNamespace) -> torch.Tensor:
         '''Return an empty ``complex64`` field on the device.'''

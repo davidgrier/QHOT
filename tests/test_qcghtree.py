@@ -1,9 +1,14 @@
 '''Unit tests for QCGHTree.'''
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
+
 from qtpy import QtWidgets
+
 from QHOT.lib.holograms.qcgh import QCGH
 from QHOT.lib.holograms.qcghtree import QCGHTree
+from QHOT.lib.qsavefile import QSaveFile
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
@@ -12,6 +17,8 @@ _TREE_PARAMS = {'wavelength', 'n_m', 'magnification', 'focallength',
                 'camerapitch', 'slmpitch', 'splay',
                 'xs', 'ys', 'phis', 'scale',
                 'xc', 'yc', 'zc', 'thetac',
+                'exactlens', 'correct', 'spherical', 'dspherical', 'coma',
+                'astigmatism', 'fieldcurvature', 'distortion', 'xa', 'ya',
                 'iterations'}
 
 
@@ -194,6 +201,32 @@ class TestUpdateTree(unittest.TestCase):
         widget = QCGHTree()
         widget.cgh = cgh
         self.assertAlmostEqual(widget.get('wavelength'), 0.532, places=4)
+
+
+class TestTheAberrations(unittest.TestCase):
+
+    def test_the_switches_and_coefficients_reach_the_cgh(self):
+        cgh = QCGH(shape=(48, 64))
+        tree = QCGHTree(cgh=cgh)
+        self.assertFalse(cgh.optics.correct or cgh.optics.exactlens)
+        tree.set('correct', True)
+        tree.set('distortion', 3e-8)
+        self.assertIs(cgh.optics.correct, True)
+        self.assertEqual(cgh.optics.distortion, 3e-8)
+
+    def test_they_are_saved_and_restored(self):
+        saved = dict(correct=True, exactlens=True, coma=-2e-4, xa=12.)
+        with tempfile.TemporaryDirectory() as home:
+            with patch.object(Path, 'home', return_value=Path(home)):
+                save = QSaveFile(QtWidgets.QWidget())
+                tree = QCGHTree(cgh=QCGH(shape=(48, 64)))
+                tree.settings = saved
+                save.toToml(tree)
+                other = QCGHTree(cgh=QCGH(shape=(48, 64)))
+                save.fromToml(other)
+        for name, value in saved.items():
+            with self.subTest(name):
+                self.assertEqual(getattr(other.cgh, name), value)
 
 
 class TestDefaults(unittest.TestCase):

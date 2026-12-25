@@ -37,6 +37,12 @@ own.  The structure :math:`S_G` is worth having because it does not change
 when the group moves as a rigid body, so a cache of it can be reused until
 the members move relative to one another.
 
+If the calibration says so, the field of each trap that is not a group is also
+multiplied by a *correction* :math:`C(x, y; \mathbf r)`, a phase that makes up
+for the aberrations of the optical train (:func:`correction`).  Then a group
+that moves changes its structure, because its members are aberrated
+differently in another place.
+
 The hologram is the phase of the superposition of the fields of all the
 traps in the pattern, quantized to 8 bits (:func:`quantize`),
 
@@ -65,6 +71,7 @@ import numpy as np
 from QHOT.lib.traps.structure import structuring_field
 from QHOT.lib.traps.trapspec import TrapSpec
 from QHOT.lib.hottypes import Field, Hologram
+from .aberrations import phase as aberration
 from .optics import Optics
 
 
@@ -74,6 +81,7 @@ LIMIT = 10.
 __all__ = [
     'LIMIT',
     'displacement',
+    'correction',
     'structuringField',
     'structure',
     'field',
@@ -105,6 +113,34 @@ def displacement(r, optics: Optics) -> Field:
     '''
     ey, ex = optics.phasors(r)
     return np.outer(ey, ex)
+
+
+def correction(r, optics: Optics) -> Field | float:
+    r'''Return the correction :math:`C(x, y; \mathbf r)`.
+
+    This is the phase that makes up for the aberrations of a trap at ``r``
+    (:mod:`~QHOT.lib.holograms.aberrations`).
+
+    Parameters
+    ----------
+    r : array_like
+        Position (x, y, z) in the camera plane [pixels].
+    optics : Optics
+        The calibration.
+
+    Returns
+    -------
+    Field or float
+        A complex array of unit modulus, the shape of the hologram, or 1 if
+        nothing is corrected.
+    '''
+    place = optics.place(r)
+    if place is None:
+        return 1.
+    return np.exp(1j * aberration(optics,
+                                  place,
+                                  optics.px[np.newaxis, :],
+                                  optics.py[:, np.newaxis]))
 
 
 def structuringField(spec: TrapSpec, optics: Optics) -> Field | float:
@@ -161,7 +197,10 @@ def structure(spec: TrapSpec, optics: Optics) -> Field | float:
 
 
 def field(spec: TrapSpec, optics: Optics) -> Field:
-    r'''Return the field :math:`\psi = a D S` of a trap or group.
+    r'''Return the field :math:`\psi = a D S C` of a trap or group.
+
+    A group has no correction of its own: those of its members are in its
+    structure.
 
     Parameters
     ----------
@@ -176,7 +215,13 @@ def field(spec: TrapSpec, optics: Optics) -> Field:
         A complex array, the shape of the hologram.
     '''
     amplitude = spec.amplitude * np.exp(1j * spec.phase)
-    return amplitude * displacement(spec.r, optics) * structure(spec, optics)
+    return amplitude * _mode(spec, optics)
+
+
+def _mode(spec: TrapSpec, optics: Optics) -> Field:
+    '''Return the field of a trap or group, without its own amplitude.'''
+    mode = displacement(spec.r, optics) * structure(spec, optics)
+    return mode if spec.isGroup else mode * correction(spec.r, optics)
 
 
 def quantize(psi: Field) -> Hologram:
@@ -207,7 +252,7 @@ def _modes(pattern: Iterable[TrapSpec],
     '''
     modes, amplitudes = [], []
     for spec in (unit for top in pattern for unit in top.units()):
-        mode = displacement(spec.r, optics) * structure(spec, optics)
+        mode = _mode(spec, optics)
         scale = np.sqrt(np.mean(np.abs(mode)**2))
         modes.append(mode / (scale or 1.))
         amplitudes.append(scale * spec.amplitude * np.exp(1j * spec.phase))

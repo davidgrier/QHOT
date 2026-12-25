@@ -3,14 +3,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 from functools import cached_property
-from typing import NamedTuple, cast
+from typing import NamedTuple, TypeAlias, cast
 
 import numpy as np
 
 from QHOT.lib.hottypes import Shape
 
 
-__all__ = 'Geometry Optics'.split()
+__all__ = 'Geometry Optics Place'.split()
+
+#: What the correction of a trap depends on: a position from the center of the
+#: aberrations, along the axes of the SLM [pixels].
+Place: TypeAlias = tuple[float, float, float]
 
 
 class Geometry(NamedTuple):
@@ -94,6 +98,21 @@ class Optics:
         Coordinates of the optical axis in the camera plane [pixels].
     thetac : float
         Rotation of the camera relative to the SLM [degrees].
+    exactlens : bool
+        Move traps along the axis with the exact phase of a lens and not
+        with that of a thin lens (:mod:`~QHOT.lib.holograms.aberrations`).
+        Default: ``False``.
+    correct : bool
+        Correct the aberrations of the optical train, which the
+        coefficients that follow describe.  Default: ``False``.
+    spherical, coma, astigmatism, fieldcurvature, distortion : float
+        Coefficients of the aberrations [wavelengths].
+    dspherical : float
+        Change of ``spherical`` with the depth of a trap
+        [wavelengths/um].
+    xa, ya : float
+        Center of the aberrations in the camera plane, from the optical
+        axis [pixels].
     '''
 
     shape: Shape = (512, 512)
@@ -112,6 +131,16 @@ class Optics:
     yc: float = 240.
     zc: float = 0.
     thetac: float = 0.
+    exactlens: bool = False
+    correct: bool = False
+    spherical: float = 0.
+    dspherical: float = 0.
+    coma: float = 0.
+    astigmatism: float = 0.
+    fieldcurvature: float = 0.
+    distortion: float = 0.
+    xa: float = 0.
+    ya: float = 0.
 
     def __post_init__(self) -> None:
         '''Put the optical axis at the center of the SLM, unless told.'''
@@ -197,6 +226,28 @@ class Optics:
         return self.qprp * self.y
 
     @cached_property
+    def px(self) -> np.ndarray:
+        r'''Momentum along x of the light from each column.
+
+        The size of the momentum of a ray is :math:`n_m \sin\beta` at the
+        angle :math:`\beta` to the optical axis.  A phase that rises along x
+        moves a trap to larger x because it makes up for the momentum of the
+        light, which therefore has the opposite sign.
+        '''
+        return -self.qx / self._phasePerMomentum
+
+    @cached_property
+    def py(self) -> np.ndarray:
+        '''Momentum along y of the light from each row.'''
+        return self.qy / self._phasePerMomentum
+
+    @property
+    def _phasePerMomentum(self) -> float:
+        '''Phase of a unit of momentum over a pixel of the camera.'''
+        cfactor = self.camerapitch / self.magnification     # [um/pixel]
+        return 2. * np.pi / self.wavelength * cfactor
+
+    @cached_property
     def geometry(self) -> Geometry:
         '''The coordinates that a trap makes its structuring field from.'''
         theta = np.arctan2.outer(self.y, self.x)
@@ -231,6 +282,40 @@ class Optics:
         x, y = c * dx - s * dy, s * dx + c * dy
         fac = 1. / (1. + self.splay * dz)
         return np.stack([x * fac, y * fac, dz], axis=-1)
+
+    def place(self, r) -> Place | None:
+        '''Return what the correction of a trap depends on.
+
+        Traps that have the same place have the same correction.  A
+        coordinate that makes no difference with this calibration is 0, so
+        that traps share a correction if they can: all of them if there is only
+        spherical aberration, and those of the same depth if there is only the
+        exact lens.
+
+        Parameters
+        ----------
+        r : array_like
+            Position (x, y, z) in the camera plane [pixels].
+
+        Returns
+        -------
+        tuple[float, float, float] or None
+            The position from the center of the aberrations, along the axes
+            of the SLM [pixels], or ``None`` for a trap that needs no
+            correction.
+        '''
+        x, y, z = (float(a - b) for a, b in zip(
+            r, (self.xc + self.xa, self.yc + self.ya, self.zc), strict=True))
+        if self.correct and (self.coma or self.astigmatism
+                             or self.fieldcurvature or self.distortion):
+            c, s = (float(f(np.radians(self.thetac)))
+                    for f in (np.cos, np.sin))
+            return c * x - s * y, s * x + c * y, z
+        if z and (self.exactlens or (self.correct and self.dspherical)):
+            return 0., 0., z
+        if self.correct and self.spherical:
+            return 0., 0., 0.
+        return None
 
     def phasors(self, r) -> tuple[np.ndarray, np.ndarray]:
         r'''Return the phasors that move a focus to ``r``.

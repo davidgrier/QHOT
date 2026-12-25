@@ -13,6 +13,12 @@ Optics
 .. automodule:: QHOT.lib.holograms.optics
    :members:
 
+Aberrations
+-----------
+
+.. automodule:: QHOT.lib.holograms.aberrations
+   :members:
+
 The reference
 -------------
 

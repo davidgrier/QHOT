@@ -9,7 +9,8 @@ import numpy as np
 from QHOT.lib.traps.structure import structuring_field
 from QHOT.lib.traps.trapspec import TrapSpec
 from QHOT.lib.hottypes import Hologram
-from QHOT.lib.holograms.optics import Optics
+from QHOT.lib.holograms.aberrations import phase as aberration
+from QHOT.lib.holograms.optics import Optics, Place
 from QHOT.lib.holograms.reference import LIMIT
 
 
@@ -47,16 +48,21 @@ class Backend:
       a field that does not depend on where the trap is.  Traps that share
       a structure are summed first and the structure multiplies the sum,
       :math:`\psi \leftarrow \psi + S \odot (YX)`.
+    * A trap whose aberrations are corrected has one more factor of the same
+      kind, which is part of its structure here.  Traps share it if they can
+      (:meth:`Optics.place <QHOT.lib.holograms.optics.Optics.place>`).
     * The field of a group is the sum of the fields of its members, each
       with the complex amplitude of the groups that contain it, so the
       groups can be flattened away.
 
     Nothing is remembered between holograms except the structuring fields,
     which are kept by their value (the kind of trap and its parameters)
-    and so cannot go stale.  There is no cache to invalidate when a trap
-    moves, because a hologram is computed from scratch in less time than
-    the old cache took to sum.  What the iterations found is kept by the
-    caller, in the ``memory`` of :meth:`hologram`.
+    and so cannot go stale.  Corrected ones are kept only while a trap needs
+    them, because a trap that moves may need a new one for each hologram.
+    There is no cache to invalidate when a trap moves, because a hologram is
+    computed from scratch in less time than the old cache took to sum.  What
+    the iterations found is kept by the caller, in the ``memory`` of
+    :meth:`hologram`.
 
     A subclass supplies the array operations: :meth:`calibrate`,
     :meth:`zeros`, :meth:`phasors`, :meth:`superpose`, :meth:`scale`,
@@ -84,6 +90,8 @@ class Backend:
         self._calibration: tuple | None = None
         self._context = None
         self._structures: OrderedDict = OrderedDict()
+        self._corrected: dict = {}      # for the traps of the last hologram
+        self._needed: set = set()       # those that this hologram uses
 
     def hologram(self,
                  pattern: Iterable[TrapSpec],
@@ -120,8 +128,11 @@ class Backend:
             The phase of the superposition, as ``uint8``.
         '''
         context = self._context_for(optics)
+        self._needed.clear()
         units = [unit for top in pattern for unit in top.units()]
         terms = self._terms(units, context, optics)
+        for key in self._corrected.keys() - self._needed:
+            del self._corrected[key]
         factors = None
         if iterations > 0:
             factors = self.recall(units, memory or {})
@@ -184,7 +195,7 @@ class Backend:
         families: dict = {}
         for n, unit in enumerate(units):
             for spec, amplitude in unit.components():
-                key = (spec.kind, spec.params)
+                key = (spec.kind, spec.params, optics.place(spec.r))
                 if self._structure(key, optics) is None:
                     key = None
                 positions, amplitudes, indexes = families.setdefault(
@@ -266,15 +277,29 @@ class Backend:
             self._context = self.calibrate(optics)
             self._calibration = calibration
             self._structures.clear()
+            self._corrected.clear()
         return self._context
 
     def _structure(self, key: tuple, optics: Optics):
-        '''Return the structuring field for ``(kind, params)``.
+        '''Return the structuring field for ``(kind, params, place)``.
 
         The function of the kind of the trap makes it, once, from the
-        geometry and the parameters.  ``None`` means that the trap has no
-        structure.
+        geometry and the parameters.  A trap that has a place has the
+        correction for that place as well.  ``None`` means that the trap has
+        neither.
         '''
+        kind, params, place = key
+        if place is None:
+            return self._uncorrected((kind, params), optics)
+        self._needed.add(key)
+        if key not in self._corrected:
+            field = self._uncorrected((kind, params), optics)
+            mask = self.correction(optics, place)
+            self._corrected[key] = mask if field is None else field * mask
+        return self._corrected[key]
+
+    def _uncorrected(self, key: tuple, optics: Optics):
+        '''Return the structuring field for ``(kind, params)``.'''
         if key in self._structures:
             self._structures.move_to_end(key)
             return self._structures[key]
@@ -285,6 +310,28 @@ class Backend:
         while len(self._structures) > self.cache:
             self._structures.popitem(last=False)
         return value
+
+    def correction(self, optics: Optics, place: Place):
+        '''Return the correction of a trap, as :meth:`upload` returns a field.
+
+        This makes it with NumPy, in single precision.  A backend for a GPU
+        makes it there.
+
+        Parameters
+        ----------
+        optics : Optics
+            The calibration.
+        place : tuple[float, float, float]
+            What the correction depends on (:meth:`Optics.place
+            <QHOT.lib.holograms.optics.Optics.place>`).
+        '''
+        phase = aberration(optics,
+                           place,
+                           optics.px[np.newaxis, :].astype(np.float32),
+                           optics.py[:, np.newaxis].astype(np.float32))
+        mask = np.empty(phase.shape, dtype=np.complex64)
+        mask.real, mask.imag = np.cos(phase), np.sin(phase)
+        return self.upload(mask)
 
     # The array operations that a backend provides.
 

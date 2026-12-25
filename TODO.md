@@ -26,6 +26,14 @@ history of the repository.  When an item is finished, delete it.
       `QTouchControl.speed` (500 pixels per second)?  If not, lower it.  Then
       decide about encryption: it works on plain http, so somebody on the same
       network could take over the traps.
+- [ ] **Correction of aberrations** (CGH tab, off by default):
+  - [ ] The momentum of a pixel is right only if the calibration is: check that
+        `Optics.px` and `py` reach the numerical aperture of the objective at
+        the edge of its pupil.
+  - [ ] With `exactlens`, a trap away from the focal plane holds a particle
+        more firmly, and how far it moves in z.
+  - [ ] Find `spherical` from the stiffness of a trap, by tracking a particle
+        with pylorenzmie.
 - [ ] **`CupyBackend` on an NVIDIA GPU.**  It is tested only against a NumPy
       stand-in, so it is never chosen automatically.
 
@@ -47,7 +55,6 @@ Nobody is waiting for these.  Build one when somebody needs it.
 - Optimize a static pattern by direct binary search (Polin et al., 2005,
   https://doi.org/10.1364/OPEX.13.005831), which is too slow to follow the
   mouse, if the iterations of the backends are not good enough.
-- Correct the aberrations of the instrument with Zernike polynomials.
 - Bessel and Laguerre-Gaussian traps.
 - For many structured traps, compute again only those that changed.
 

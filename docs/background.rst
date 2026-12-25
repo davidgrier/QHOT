@@ -86,6 +86,24 @@ for traps of every kind (:func:`~QHOT.lib.holograms.reference.optimize`).
 Efficiency improves for regular arrays above all; for an irregular pattern the
 gain is that each trap is as bright as it should be.
 
+Aberrations
+-----------
+
+The sharper the focus, the stronger the trap, and the aberrations of the optical
+train blur it.  A hologram can make up for them (:cite:p:`cizmar2010`), because
+the SLM is conjugate to the back focal plane of the objective and each of its
+pixels controls the light that travels in one direction.
+:cite:t:`gronert2026` describe the aberrations of an instrument by a few
+operators, each with one coefficient, and QHOT applies their inverses.  In the
+plane of the SLM they are phases, which :mod:`QHOT.lib.holograms.aberrations`
+states.  Spherical aberration is the same for all traps.  Coma, astigmatism,
+field curvature and distortion depend on where the rays of a trap cross the
+focal plane, and so on the position of the trap and on its depth.
+
+Moving a trap along the axis with the phase of a thin lens is itself a source
+of spherical aberration, which the exact phase of a lens avoids.  Both
+corrections are off by default, and are turned on in the CGH tab.
+
 Structured traps
 ----------------
 

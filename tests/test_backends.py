@@ -69,6 +69,8 @@ def numpy_as_cupy(device=lambda: None) -> types.SimpleNamespace:
         abs=np.abs,
         maximum=np.maximum,
         angle=np.angle,
+        sqrt=np.sqrt,
+        where=np.where,
         asnumpy=np.asarray,
         cuda=types.SimpleNamespace(Device=device),
     )

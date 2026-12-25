@@ -75,6 +75,52 @@
   <dd>Rotation of the camera relative to the SLM [degrees]</dd>
 </dl>
 
+<h3>Aberrations</h3>
+<p>An objective lens, a cover slip or a lens that is not quite straight
+  blurs the traps, and a blurred trap is weak.  QHOT can change the
+  hologram to make up for it.  Both switches are off until you turn them on,
+  and then nothing here has any effect.</p>
+<dl>
+  <dt>exactlens</dt>
+  <dd>Moves traps along <i>z</i> with the exact phase of a lens.  Without
+    it QHOT uses that of a thin lens, which blurs a trap more the farther it
+    is from the focal plane.  It changes nothing for traps in the focal
+    plane, and may move the others a little in <i>z</i>.</dd>
+
+  <dt>correct</dt>
+  <dd>Corrects the aberrations that the numbers below describe.  Turn it on
+    and off to see what they do.</dd>
+
+  <dt>spherical</dt>
+  <dd>Spherical aberration [&lambda;, wavelengths of the laser].  It is the same
+    for all traps.  A cover slip of the wrong thickness causes it.</dd>
+
+  <dt>dspherical</dt>
+  <dd>Change of the spherical aberration with the depth of a trap from the
+    focal plane [&lambda;/&mu;m], as an oil-immersion objective has in
+    water.</dd>
+
+  <dt>coma, astigmatism, fieldcurvature, distortion</dt>
+  <dd>The aberrations that depend on where a trap is, in <i>z</i> as well
+    [&lambda;].  Positions are measured in wavelengths, so these are very
+    small numbers: type them as 1e-4.  The arrows change each by about a
+    tenth of a wave at the edge of a typical field of view.</dd>
+
+  <dt>xa, ya</dt>
+  <dd>Center of the aberrations, from the optical axis [pixels].  Traps
+    there have no coma or astigmatism if they are in the focal plane.</dd>
+</dl>
+<p>To find a number, trap a particle and change the number until the trap
+  holds it most firmly: the particle moves about least.  Begin with
+  <i>spherical</i>.  The numbers that pylorenzmie finds for the images of
+  particles have the same meaning but not the same values, because the laser
+  has another wavelength and takes another path.  They rely on the
+  calibration above, so get that right first.</p>
+<p>Corrections take time.  <i>spherical</i> alone takes almost none.
+  <i>exactlens</i> and <i>dspherical</i> take a little for each different
+  <i>z</i>.  With the aberrations that depend on the position, each trap has a
+  correction of its own, and dragging a large group is slow.</p>
+
 <h3>Optimization</h3>
 <dl>
   <dt>iterations</dt>

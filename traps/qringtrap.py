@@ -27,7 +27,8 @@ class QRingTrap(QTrap):
     radius : float
         Radius of the ring [pixels]. Default: 10.
     ell : float
-        Topological charge of the ring trap. Default: 10.
+        Topological charge of the ring trap, a whole number.  The field
+        of a fraction is that of the nearest one.  Default: 10.
     *args, **kwargs
         Forwarded to ``QTrap``.
 

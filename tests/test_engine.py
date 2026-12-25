@@ -90,6 +90,46 @@ class TestTheEngineNeedsNoQt(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class TestTheBesselFunction(unittest.TestCase):
+
+    '''Ours is checked against that of SciPy, which QHOT does not need.'''
+
+    def test_it_is_that_of_scipy(self):
+        from scipy.special import jv
+        x = np.linspace(0., 1., 70 * 90).reshape(70, 90)
+        for n in (0, 1, 2, 10, 51, 200, -1, -2, -7):
+            for size in (0.5, 18., 300., -18.):
+                with self.subTest(n=n, size=size):
+                    np.testing.assert_allclose(structure.bessel(n, size * x),
+                                               jv(n, size * x),
+                                               rtol=0.,
+                                               atol=0.05**2 / 8.)
+
+    def test_it_keeps_its_shape_where_it_is_very_small(self):
+        from scipy.special import jv
+        x = np.linspace(0., 1., 5000)
+        for n, size in ((10, 0.1), (50, 5.), (100, 20.)):
+            with self.subTest(n=n, size=size):
+                expected = jv(n, size * x)
+                np.testing.assert_allclose(structure.bessel(n, size * x),
+                                           expected,
+                                           rtol=0.,
+                                           atol=2e-3 * expected.max())
+
+    def test_it_is_exact_at_zero(self):
+        for n in (0, 1, 10):
+            with self.subTest(n=n):
+                np.testing.assert_array_equal(
+                    structure.bessel(n, np.zeros((3, 4))), float(n == 0))
+
+    def test_the_engine_does_not_import_scipy(self):
+        result = run(PATH + 'import sys\n'
+                     'import QHOT.lib.holograms.reference\n'
+                     'import QHOT.lib.traps.structure\n'
+                     'assert "scipy" not in sys.modules\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class TestTheStructureOfATrap(unittest.TestCase):
 
     def setUp(self):

@@ -46,7 +46,6 @@ in real time using a live camera feed.
 - qtpy ≥ 2.0
 - pyqtgraph ≥ 0.13
 - numpy ≥ 1.24
-- scipy ≥ 1.10
 - tomlkit ≥ 0.11
 - QVideo ≥ 4.38.0
 

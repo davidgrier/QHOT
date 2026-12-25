@@ -118,7 +118,7 @@ class TestStructuringField(unittest.TestCase):
         result = trap.structuringField(self.geometry, **trap.spec().parameters())
         expected = jv(0., 10. * self.geometry.qr)
         expected /= np.sqrt(np.mean(expected**2))
-        np.testing.assert_array_almost_equal(result.real, expected)
+        np.testing.assert_allclose(result.real, expected, atol=1e-4)
         np.testing.assert_array_almost_equal(result.imag, 0.)
 
     def test_nonzero_ell_has_helical_phase(self):
@@ -128,7 +128,14 @@ class TestStructuringField(unittest.TestCase):
         profile = jv(1., 10. * self.geometry.qr)
         profile /= np.sqrt(np.mean(profile**2))
         expected = profile * np.exp(1j * self.geometry.theta)
-        np.testing.assert_array_almost_equal(result, expected)
+        np.testing.assert_allclose(result, expected, atol=1e-4)
+
+    def test_a_fractional_charge_is_that_of_the_nearest_whole_number(self):
+        near = QRingTrap(radius=10., ell=2.8)
+        whole = QRingTrap(radius=10., ell=3.)
+        np.testing.assert_array_equal(
+            near.structuringField(self.geometry, **near.spec().parameters()),
+            whole.structuringField(self.geometry, **whole.spec().parameters()))
 
     def test_structure_depends_on_radius(self):
         trap1 = QRingTrap(radius=5., ell=0., phase=0.)

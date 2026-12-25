@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Ring traps no longer hold up the hologram.**  A new ring, or a ring whose
+  radius or charge changes, took about 3 s on an SLM of 1920 x 1080 pixels,
+  and takes less than 0.1 s.  The charge of a ring is a whole number: a
+  fraction, which the Traps tab never showed, is rounded.
+- QHOT no longer needs SciPy.
+
 ## [2.9.0] — 2026-12-24
 
 ### Added

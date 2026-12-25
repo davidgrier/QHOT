@@ -24,7 +24,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import numpy as np
-from scipy.special import jv
 
 from QHOT.lib.hottypes import Field
 
@@ -32,7 +31,7 @@ if TYPE_CHECKING:
     from QHOT.lib.holograms.optics import Geometry
 
 
-__all__ = 'structure structuring_field vortex ring'.split()
+__all__ = 'structure structuring_field bessel vortex ring'.split()
 
 #: The field of each kind of trap that is not a group.  ``None`` is a plain
 #: focus, a trap without structure.
@@ -103,6 +102,68 @@ def structuring_field(kind: str,
     return field / (norm or 1.)
 
 
+def bessel(n: int, x: np.ndarray, step: float = 0.05) -> np.ndarray:
+    r'''Return the Bessel function of the first kind of a whole order.
+
+    The recurrence
+
+    .. math:: J_{k-1}(x) = \frac{2k}{x} J_k(x) - J_{k+1}(x)
+
+    is run downward from an order at which the function is negligible,
+    which gives all the orders up to a common factor, and
+
+    .. math:: J_0(x) + 2 \sum_{k=1}^\infty J_{2k}(x) = 1
+
+    gives the factor (Miller's algorithm).  It is accurate however small
+    the function is, and the field of a small ring of large charge is very
+    small before :func:`structuring_field` normalizes it.
+
+    It is run on a line that spans *x*, and interpolated: the plane of an
+    SLM has millions of pixels, and the function needs only thousands of
+    values.
+
+    Parameters
+    ----------
+    n : int
+        The order.
+    x : numpy.ndarray
+        Where to evaluate the function.
+    step : float
+        Largest distance between the values that are computed.  The error
+        of the interpolation is less than ``step**2 / 8``, which is far
+        below one of the 256 levels of phase of an SLM.
+
+    Returns
+    -------
+    numpy.ndarray
+        The function at each ``x``.
+    '''
+    order = abs(n)
+    low, high = float(x.min()), float(x.max())
+    line = np.linspace(low, high, max(int((high - low) / step), 1000) + 2)
+    zero = line == 0.
+    inverse = 2. / np.where(zero, 1., line)
+    size = max(order, abs(low), abs(high))
+    above, here = np.zeros_like(line), np.ones_like(line)
+    total, value = np.zeros_like(line), np.zeros_like(line)
+    for k in range(int(size + 10. * np.cbrt(size)) + 20, 0, -1):
+        if k == order:
+            value = here.copy()
+        if k % 2 == 0:
+            total += 2. * here
+        above, here = here, k * inverse * here - above
+        large = np.abs(here) > 1e100        # keep the common factor in range
+        if large.any():
+            for array in (above, here, total, value):
+                array[large] *= 1e-100
+    if order == 0:
+        value = here
+    value = np.where(zero, float(order == 0), value / (total + here))
+    if n < 0 and order % 2:
+        value = -value
+    return np.interp(x, line, value)
+
+
 @structure('QVortex')
 def vortex(geometry: Geometry, ell: int = 0, **params) -> Field:
     r'''Return the helical phase of a vortex.
@@ -143,7 +204,7 @@ def ring(geometry: Geometry,
     geometry : Geometry
         The coordinates of the SLM plane; ``qr`` and ``theta`` are used.
     ell : float
-        Topological charge.
+        Topological charge: a whole number, or it is rounded to one.
     radius : float
         Radius of the ring [pixels].
 
@@ -152,4 +213,5 @@ def ring(geometry: Geometry,
     Field
         Complex structure mask of shape ``geometry.shape``.
     '''
-    return jv(ell, radius * geometry.qr) * np.exp(1j * ell * geometry.theta)
+    n = round(ell)
+    return bessel(n, radius * geometry.qr) * np.exp(1j * n * geometry.theta)

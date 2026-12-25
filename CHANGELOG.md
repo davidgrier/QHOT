@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `python -m QHOT` starts the application, as `qhot` does.
+
 ### Changed
 
 - **Ring traps no longer hold up the hologram.**  A new ring, or a ring whose

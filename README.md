@@ -111,6 +111,9 @@ With no camera flag, QHOT shows a simulated camera.  `qhot -h` lists them
 all, and `qhot --version` says which versions of QHOT and QVideo are
 installed.
 
+`python -m QHOT` does the same, with the same flags: use it to choose the
+Python that QHOT runs in, or if the command `qhot` is not found.
+
 Or from Python:
 
 ```python

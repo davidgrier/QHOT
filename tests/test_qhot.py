@@ -1009,6 +1009,17 @@ class TestTheCommandLine(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue(done.stdout.startswith(f'QHOT {__version__} '))
 
+    def test_the_package_runs_as_the_program_does(self):
+        done = subprocess.run([sys.executable, '-m', 'QHOT', '--help'],
+                              capture_output=True,
+                              text=True,
+                              check=False,
+                              timeout=120,
+                              env=dict(os.environ, COLUMNS='80'))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('camera selection', done.stdout)
+        self.assertIn('CGH backend', done.stdout)
+
     def test_log_level_is_in_the_help(self):
         done = self.run_qhot('-h')
         self.assertIn('--log-level', done.stdout)

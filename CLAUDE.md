@@ -29,7 +29,7 @@ pip install -e ".[docs]"  # for documentation builds
 
 **Launch the application:**
 ```bash
-qhot
+qhot            # or python -m QHOT
 ```
 
 **Before a commit:** `pre-commit install` (with `pip install pre-commit ruff`) runs ruff and the style, import-order, docstring and import-cycle tests, about seven seconds, which are the checks that otherwise fail late in CI.

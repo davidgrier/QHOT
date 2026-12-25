@@ -105,6 +105,8 @@ the SLM:
 | `-s` | the SLM window on the primary screen, even with a second screen |
 | `--log-level LEVEL` | show the log messages of QHOT and QVideo at this level and above (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) |
 
+A number or a part of its name after the flag says which camera, as in
+`qhot -c C920`; without one, the first camera opens.
 With no camera flag, QHOT shows a simulated camera.  `qhot -h` lists them
 all, and `qhot --version` says which versions of QHOT and QVideo are
 installed.

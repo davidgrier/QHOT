@@ -23,7 +23,7 @@ Shared parser with titled groups::
 '''
 import importlib
 import logging
-from argparse import SUPPRESS, ArgumentParser
+from argparse import ArgumentParser
 from typing import NamedTuple
 
 from QHOT import __version__
@@ -129,10 +129,9 @@ def build_parser(description: str = 'QHOT holographic optical trapping'
                  ) -> ArgumentParser:
     '''Return a parser with titled camera and CGH backend option groups.
 
-    Pre-registers all QVideo camera flags under a ``camera backend``
-    section heading so that ``choose_camera`` sees them already present
-    and skips its own (un-titled) group.  Then adds the CGH backend
-    section via ``cgh_parser``.
+    The camera options are those of QVideo
+    (:func:`~QVideo.cameras.chooser.camera_parser`), which also adds
+    ``--log-level``.  The CGH backend section comes from ``cgh_parser``.
 
     Parameters
     ----------
@@ -144,48 +143,23 @@ def build_parser(description: str = 'QHOT holographic optical trapping'
     ArgumentParser
         Parser with sections::
 
-            camera backend:
-                -g  GenICam  -c  OpenCV  -f  Flir ...
+            camera selection:
+                -g  GenICam  -c  OpenCV  -f  Flir ...  cameraID
+            general:
+                --log-level
             CGH backend:
-                -t  PyTorch  -u  CuPy
+                -t  PyTorch  -j  numba  -n  NumPy  -u  CuPy
     '''
     from QVideo import __version__ as qvideo_version
-    from QVideo.cameras.chooser import BACKENDS, LOG_LEVELS
+    from QVideo.cameras.chooser import camera_parser
     parser = ArgumentParser(description=description)
-    general = parser.add_argument_group('general')
-    general.add_argument(
+    # before the options of QVideo, which has a --version of its own
+    parser.add_argument(
         '--version',
         action='version',
         version=f'QHOT {__version__} (QVideo {qvideo_version})',
     )
-    general.add_argument(
-        '--log-level',
-        dest='log_level',
-        type=str.upper,
-        choices=LOG_LEVELS,
-        default=SUPPRESS,
-        metavar='LEVEL',
-        help=('show log messages of this level and above: '
-              + ', '.join(LOG_LEVELS) + ' (default: WARNING)'),
-    )
-    cam_group = parser.add_argument_group('camera backend')
-    cam_mutex = cam_group.add_mutually_exclusive_group()
-    for dest, entry in BACKENDS.items():
-        if not entry.flag:
-            continue
-        cam_mutex.add_argument(
-            entry.flag,
-            dest=dest,
-            help=entry.help,
-            action='store_true',
-        )
-    parser.add_argument(
-        'cameraID',
-        nargs='?',
-        type=int,
-        default=0,
-        help='camera ID number (default: %(default)d)',
-    )
+    camera_parser(parser)
     parser.add_argument(
         '-s',
         '--fake-slm',

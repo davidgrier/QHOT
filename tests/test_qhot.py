@@ -1000,7 +1000,7 @@ class TestTheCommandLine(unittest.TestCase):
     def test_help_prints_and_ends(self):
         done = self.run_qhot('-h')
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn('camera backend', done.stdout)
+        self.assertIn('camera selection', done.stdout)
         self.assertIn('CGH backend', done.stdout)
 
     def test_version_prints_and_ends(self):
@@ -1055,10 +1055,17 @@ class TestTheCommandLine(unittest.TestCase):
                 self.assertIn('Error: it is broken', done.stderr)
                 self.assertNotIn('Traceback', done.stderr)
 
-    def test_a_bad_value_ends_with_a_message(self):
-        done = self.run_qhot('-c', 'abc')
+    def test_an_unknown_option_ends_with_a_message(self):
+        done = self.run_qhot('--no-such-option')
         self.assertEqual(done.returncode, 2, done.stderr)
-        self.assertIn('invalid int value', done.stderr)
+        self.assertIn('unrecognized arguments', done.stderr)
+        self.assertNotIn('Traceback', done.stderr)
+
+    def test_a_name_that_no_camera_has_ends_with_a_message(self):
+        done = self.run_qhot('-c', 'no such camera')
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn('Error: No camera could be opened', done.stderr)
+        self.assertNotIn('Traceback', done.stderr)
 
 
 class TestTheNameOfAVideo(WindowCase):

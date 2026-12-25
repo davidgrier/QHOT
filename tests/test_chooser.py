@@ -284,9 +284,9 @@ class TestBuildParser(unittest.TestCase):
     def test_returns_argument_parser(self):
         self.assertIsInstance(self.parser, ArgumentParser)
 
-    def test_has_camera_backend_group(self):
+    def test_has_camera_group(self):
         titles = [g.title for g in self.parser._action_groups]
-        self.assertIn('camera backend', titles)
+        self.assertIn('camera selection', titles)
 
     def test_has_cgh_backend_group(self):
         titles = [g.title for g in self.parser._action_groups]
@@ -303,6 +303,12 @@ class TestBuildParser(unittest.TestCase):
     def test_cameraid_registered(self):
         self.assertTrue(
             any(a.dest == 'cameraID' for a in self.parser._actions))
+
+    def test_a_camera_is_named_by_number_or_by_name(self):
+        for text, camera in (('1', 1), ('C920', 'C920')):
+            with self.subTest(text=text):
+                args = self.parser.parse_args(['-c', text])
+                self.assertEqual(args.cameraID, camera)
 
     def test_version_names_qhot_and_qvideo_and_ends_the_program(self):
         from QVideo import __version__ as qvideo_version
@@ -362,11 +368,14 @@ class TestBuildParser(unittest.TestCase):
         self.assertTrue(args.fake_slm)
 
     def test_choose_camera_sees_registered_flags(self):
+        from QVideo.cameras.Noise import QNoiseTree
         from QVideo.cameras.chooser import choose_camera
         # choose_camera should work with the pre-built parser without
         # raising or duplicating flags.
-        with contextlib.suppress(SystemExit):   # no camera hardware
-            choose_camera(self.parser)
+        with patch('sys.argv', ['qhot']):       # not the options of pytest
+            tree = choose_camera(self.parser)   # the simulated camera
+        self.addCleanup(tree.stop)
+        self.assertIsInstance(tree, QNoiseTree)
 
 
 class TestConfigureLogging(unittest.TestCase):

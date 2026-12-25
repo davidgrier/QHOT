@@ -9,6 +9,8 @@
   and takes less than 0.1 s.  The charge of a ring is a whole number: a
   fraction, which the Traps tab never showed, is rounded.
 - QHOT no longer needs SciPy.
+- The camera options of the command line are those of QVideo, so a camera can
+  be chosen by a part of its name: `qhot -c C920`.
 
 ## [2.9.0] — 2026-12-24
 

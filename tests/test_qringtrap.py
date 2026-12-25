@@ -129,6 +129,27 @@ class TestStructuringField(unittest.TestCase):
         expected = profile * np.exp(1j * self.geometry.theta)
         np.testing.assert_array_almost_equal(result, expected)
 
+    def test_a_large_charge_keeps_its_phase_near_the_axis(self):
+        for ell in (30, 50, -31, 100):
+            with self.subTest(ell=ell):
+                trap = QRingTrap(radius=10., ell=ell)
+                field = trap.structuringField(self.geometry,
+                                              **trap.spec().parameters())
+                field = field.astype(np.complex64)      # as the engine does
+                self.assertGreater(np.abs(field).min(), 1e-12)
+                near = self.geometry.qr < 0.5   # well inside the first zero
+                sign = -1. if ell < 0 and ell % 2 else 1.
+                phase = sign * np.exp(1j * ell * self.geometry.theta)
+                np.testing.assert_allclose((field / np.abs(field))[near],
+                                           phase[near],
+                                           atol=1e-5)
+
+    def test_a_ring_with_a_charge_and_no_radius_has_no_field(self):
+        trap = QRingTrap(radius=0., ell=10.)
+        field = trap.structuringField(self.geometry,
+                                      **trap.spec().parameters())
+        self.assertFalse(field.any())
+
     def test_a_fractional_charge_is_that_of_the_nearest_whole_number(self):
         near = QRingTrap(radius=10., ell=2.8)
         whole = QRingTrap(radius=10., ell=3.)

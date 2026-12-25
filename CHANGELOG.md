@@ -12,6 +12,12 @@
 - The camera options of the command line are those of QVideo, so a camera can
   be chosen by a part of its name: `qhot -c C920`.
 
+### Fixed
+
+- **A ring trap of large charge no longer leaves a blank disk in the middle of
+  the hologram.**  The field there was too small for single precision and lost
+  its phase, so that part of the light was not sent to the ring.
+
 ## [2.9.0] — 2026-12-24
 
 ### Added

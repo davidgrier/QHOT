@@ -33,6 +33,10 @@ if TYPE_CHECKING:
 
 __all__ = 'structure structuring_field bessel vortex ring'.split()
 
+#: Smallest magnitude of the field of a ring, relative to its peak: enough
+#: to keep the phase in single precision, and too little to matter.
+FAINTEST = 1e-9
+
 #: The field of each kind of trap that is not a group.  ``None`` is a plain
 #: focus, a trap without structure.
 _FIELDS: dict[str, Callable[..., Field] | None] = {'QTweezer': None}
@@ -98,6 +102,8 @@ def structuring_field(kind: str,
     if function is None:
         return None
     field = function(geometry, **params)
+    # by its peak first: the square of a very small field rounds to zero
+    field = field / (np.abs(field).max() or 1.)
     norm = np.sqrt(np.mean(np.abs(field)**2))
     return field / (norm or 1.)
 
@@ -199,6 +205,11 @@ def ring(geometry: Geometry,
     with the radius :math:`R` of the ring.  Its size depends on the radius
     and the charge: :func:`structuring_field` normalizes it.
 
+    Near the axis, the field of a ring of large charge is too small for
+    the single precision of the hologram engine, which would lose its phase
+    and leave a blank disk in the hologram.  The magnitude is therefore
+    kept above :data:`FAINTEST` of its peak.
+
     Parameters
     ----------
     geometry : Geometry
@@ -214,4 +225,10 @@ def ring(geometry: Geometry,
         Complex structure mask of shape ``geometry.shape``.
     '''
     n = round(ell)
-    return bessel(n, radius * geometry.qr) * np.exp(1j * n * geometry.theta)
+    profile = bessel(n, radius * geometry.qr)
+    sign = -1. if n < 0 and n % 2 else 1.       # where it rounds to zero
+    floor = FAINTEST * np.abs(profile).max()
+    profile = np.where(np.abs(profile) < floor,
+                       np.copysign(floor, np.where(profile, profile, sign)),
+                       profile)
+    return profile * np.exp(1j * n * geometry.theta)

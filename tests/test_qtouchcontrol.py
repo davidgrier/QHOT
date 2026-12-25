@@ -87,8 +87,12 @@ class TestTheMarks(TouchCase):
 
     def test_they_are_sent_while_it_runs(self):
         self.touch.start()
-        QtTest.QTest.qWait(150)
+        clock = QtCore.QElapsedTimer()
+        clock.start()
+        while not self.web.sent and clock.elapsed() < 5000:
+            QtTest.QTest.qWait(10)      # a busy machine can be late
         self.touch.stop()
+        self.assertTrue(self.web.sent, 'no marks were sent')
         self.assertEqual(self.web.sent[-1], self.touch.marks())
         count = len(self.web.sent)
         QtTest.QTest.qWait(150)

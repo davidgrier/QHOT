@@ -90,27 +90,55 @@ class TestTheEngineNeedsNoQt(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+def integral(n: int, x: np.ndarray) -> np.ndarray:
+    '''Return the Bessel function from the integral that defines it.'''
+    count = int(abs(n) + np.abs(x).max()) + 80
+    tau = 2. * np.pi * np.arange(count) / count
+    return np.cos(n * tau - np.multiply.outer(x, np.sin(tau))).mean(axis=-1)
+
+
+def series(n: int, x: np.ndarray) -> np.ndarray:
+    '''Return the Bessel function from its power series, for small x.'''
+    term = np.prod([x / 2. / k for k in range(1, n + 1)], axis=0)
+    total = term.copy()
+    for k in range(1, 100):
+        term = -term * (x / 2.)**2 / (k * (n + k))
+        total += term
+    return total
+
+
 class TestTheBesselFunction(unittest.TestCase):
 
-    '''Ours is checked against that of SciPy, which QHOT does not need.'''
+    '''It is checked against its definition, its series and a table.'''
 
-    def test_it_is_that_of_scipy(self):
-        from scipy.special import jv
-        x = np.linspace(0., 1., 70 * 90).reshape(70, 90)
+    #: The error that the interpolation is allowed.
+    ERROR = 0.05**2 / 8.
+
+    def test_it_has_the_values_of_the_tables(self):
+        for n, x, value in ((0, 1., 0.7651976866),
+                            (0, 2.4048255577, 0.),
+                            (1, 1., 0.4400505857),
+                            (1, 3.8317059702, 0.),
+                            (10, 10., 0.2074861066)):
+            with self.subTest(n=n, x=x):
+                found = structure.bessel(n, np.array([0., x]))[1]
+                self.assertAlmostEqual(found, value, places=9)
+
+    def test_it_is_the_integral_that_defines_it(self):
+        x = np.linspace(0., 1., 20 * 30).reshape(20, 30)
         for n in (0, 1, 2, 10, 51, 200, -1, -2, -7):
             for size in (0.5, 18., 300., -18.):
                 with self.subTest(n=n, size=size):
                     np.testing.assert_allclose(structure.bessel(n, size * x),
-                                               jv(n, size * x),
+                                               integral(n, size * x),
                                                rtol=0.,
-                                               atol=0.05**2 / 8.)
+                                               atol=self.ERROR)
 
     def test_it_keeps_its_shape_where_it_is_very_small(self):
-        from scipy.special import jv
         x = np.linspace(0., 1., 5000)
         for n, size in ((10, 0.1), (50, 5.), (100, 20.)):
             with self.subTest(n=n, size=size):
-                expected = jv(n, size * x)
+                expected = series(n, size * x)
                 np.testing.assert_allclose(structure.bessel(n, size * x),
                                            expected,
                                            rtol=0.,

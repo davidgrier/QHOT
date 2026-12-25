@@ -4,6 +4,7 @@ import numpy as np
 from qtpy import QtWidgets, QtTest
 from QHOT.traps.qringtrap import QRingTrap
 from QHOT.lib.holograms import Optics
+from QHOT.lib.traps.structure import bessel
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
@@ -113,22 +114,20 @@ class TestStructuringField(unittest.TestCase):
         self.assertEqual(result.shape, self.geometry.shape)
 
     def test_zero_ell_is_real(self):
-        from scipy.special import jv
         trap = QRingTrap(radius=10., ell=0., phase=0.)
         result = trap.structuringField(self.geometry, **trap.spec().parameters())
-        expected = jv(0., 10. * self.geometry.qr)
+        expected = bessel(0, 10. * self.geometry.qr)
         expected /= np.sqrt(np.mean(expected**2))
-        np.testing.assert_allclose(result.real, expected, atol=1e-4)
+        np.testing.assert_array_almost_equal(result.real, expected)
         np.testing.assert_array_almost_equal(result.imag, 0.)
 
     def test_nonzero_ell_has_helical_phase(self):
-        from scipy.special import jv
         trap = QRingTrap(radius=10., ell=1., phase=0.)
         result = trap.structuringField(self.geometry, **trap.spec().parameters())
-        profile = jv(1., 10. * self.geometry.qr)
+        profile = bessel(1, 10. * self.geometry.qr)
         profile /= np.sqrt(np.mean(profile**2))
         expected = profile * np.exp(1j * self.geometry.theta)
-        np.testing.assert_allclose(result, expected, atol=1e-4)
+        np.testing.assert_array_almost_equal(result, expected)
 
     def test_a_fractional_charge_is_that_of_the_nearest_whole_number(self):
         near = QRingTrap(radius=10., ell=2.8)

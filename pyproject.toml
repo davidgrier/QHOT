@@ -42,8 +42,7 @@ Issues = "https://github.com/davidgrier/QHOT/issues"
 # PyQt5 5.15.12 crashes when a QApplication is made
 pyqt5 = ["PyQt5>=5.15,!=5.15.12"]
 pyqt6 = ["PyQt6"]
-# scipy checks our Bessel function
-dev = ["pytest", "pytest-cov", "scipy"]
+dev = ["pytest", "pytest-cov"]
 docs = [
     "pydata-sphinx-theme",
     "sphinx",

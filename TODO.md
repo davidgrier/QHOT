@@ -30,10 +30,12 @@ history of the repository.  When an item is finished, delete it.
   - [ ] The momentum of a pixel is right only if the calibration is: check that
         `Optics.px` and `py` reach the numerical aperture of the objective at
         the edge of its pupil.
-  - [ ] With `exactlens`, a trap away from the focal plane holds a particle
-        more firmly, and how far it moves in z.
-  - [ ] Find `spherical` from the stiffness of a trap, by tracking a particle
-        with pylorenzmie.
+  - [ ] With `exactlens`, a trap away from the focal plane is stiffer along
+        z, and how far it moves in z.
+  - [ ] Find `spherical` from the stiffness of a trap along z, by tracking a
+        particle in three dimensions with pylorenzmie.  The lateral stiffness
+        will not do: it is insensitive to moderate aberrations (Roichman et
+        al., 2006, https://doi.org/10.1364/AO.45.003425).
 - [ ] **`CupyBackend` on an NVIDIA GPU.**  It is tested only against a NumPy
       stand-in, so it is never chosen automatically.
 

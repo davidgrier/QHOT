@@ -40,10 +40,10 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      # PyQt6 6.12.1 types every QtCore.Signal(...) as missing an argument
-      # (and super().__init__(parent) as a wrong type): 40 reports that are
-      # not ours.  Stay on 6.12.0 until a release has the stubs right.
-      - run: pip install -e ".[dev,pyqt6]" pyright==1.1.414 PyQt6==6.12.0 PyQt6-Qt6==6.12.0
+      # Pyright reads the stubs of PyQt6, so both are pinned.  Those of 6.12.1
+      # were wrong (every QtCore.Signal(...) was missing an argument).  There
+      # is no PyQt6-Qt6 6.12.2: PyQt6 6.12.2 runs on the Qt of 6.12.1.
+      - run: pip install -e ".[dev,pyqt6]" pyright==1.1.414 PyQt6==6.12.2 PyQt6-Qt6==6.12.1
       - run: pyright
 
   package:
